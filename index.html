@@ -416,7 +416,7 @@ function gate(){
  const need=mine||sign;
  const mn=document.querySelector("main");mn.inert=need;mn.classList.toggle("locked",need);
  $("#saveNow").disabled=need;
- const msg=mine?"今井さんがロックしています。解除されるまで修正できません":sign?"記入者サインを入れると入力できます":lk?"ロック中：スタッフは修正できません":"";
+ const msg=mine?"ロックされています":sign?"記入者サインを入れると入力できます":lk?"ロック中：スタッフは修正できません":"";
  const g=$("#signGate");g.textContent=msg;g.hidden=!msg;
  document.querySelectorAll("#signerTop input,#title").forEach(i=>i.disabled=mine);
  const lb=$("#lockBtn");if(lb){lb.textContent=lk?"ロックを解除する":"この公演をロックする";lb.style.background=lk?"#e4007f":"";lb.style.color=lk?"#fff":""}
