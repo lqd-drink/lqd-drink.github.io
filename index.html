@@ -319,7 +319,8 @@ let myId=null,whoT=null,db=null,user=null,isOwner=false,key="",unsubs=[],product
 let S={m:{},o:{},i:{},f:{},s:{}};const exists={},pend={},pkeys={},busy={},tmr={};
 let view=(()=>{try{return localStorage.getItem("drinkform_bar")||""}catch(e){return""}})();
 let sig="",sched=null,gotMain=false,autoFilled=false,prev=null,gotBar={};
-const mySign={},msk=k=>key+"|"+k;   // この画面で入れた記入者サイン（開き直すと空になる）
+let mySign=(()=>{try{return localStorage.getItem("drinkform_sign")||""}catch(x){return""}})();   // 記入者サイン（ログアウトするまで保持。日付・BARを変えてもそのまま）
+function ensureSign(k){if(!String(mySign).trim()||/:signer(All)?$/.test(k))return;const sk=view==="all"?"m:signerAll":["o","i","f"].includes(view)?view+":signer":"";if(sk&&String(getV(sk)||"")!==mySign)write(sk,mySign)}
 
 const split=k=>{const i=k.indexOf(":");return[k.slice(0,i),k.slice(i+1)]};
 const getV=k=>{const[d,p]=split(k);return gp(S[d],p)};
@@ -413,7 +414,7 @@ function build(){
 }
 function gate(){
  const lk=!!S.m?.locked,mine=!isOwner&&lk;
- const sign=(["o","i","f"].includes(view)&&!String(mySign[msk(view+":signer")]||"").trim())||(view==="all"&&!isOwner&&!String(mySign[msk("m:signerAll")]||"").trim());
+ const sign=(["o","i","f"].includes(view)&&!String(mySign).trim())||(view==="all"&&!isOwner&&!String(mySign).trim());
  const nov=!view,need=mine||nov||sign;
  const mn=document.querySelector("main");mn.inert=need;mn.classList.toggle("locked",need);
  $("#saveNow").disabled=need;
@@ -424,7 +425,7 @@ function gate(){
 }
 function fill(){
  document.querySelectorAll("[data-k]").forEach(el=>{
-  if(el===document.activeElement)return;const v=el.closest("#signerTop")?(mySign[msk(el.dataset.k)]??""):(getV(el.dataset.k)??"");if(el.value!==String(v))el.value=v});
+  if(el===document.activeElement)return;const v=el.closest("#signerTop")?mySign:(getV(el.dataset.k)??"");if(el.value!==String(v))el.value=v});
  calc();gate();
 }
 function refresh(){structure()===sig?fill():build();clearTimeout(whoT);whoT=setTimeout(renderWho,300)}
@@ -546,7 +547,7 @@ function load(){
 }
 
 document.addEventListener("input",e=>{
- const k=e.target.dataset?.k;if(!k)return;write(k,e.target.value);if(/:signer(All)?$/.test(k)){if(e.target.closest("#signerTop"))mySign[msk(k)]=e.target.value;gate()}
+ const k=e.target.dataset?.k;if(!k)return;ensureSign(k);write(k,e.target.value);if(/:signer(All)?$/.test(k)){if(e.target.closest("#signerTop")){mySign=e.target.value;try{localStorage.setItem("drinkform_sign",mySign)}catch(x){}}gate()}
  const gid=e.target.dataset.gno;
  if(gid){const p=findProduct(e.target.value);const row=document.querySelector(`.goods[data-gid="${gid}"]`);
   if(p){write(`m:goods.${gid}.name`,String(p.name||"").replace(/\s*Designed by .*$/,""));if(p.price)write(`m:goods.${gid}.price`,String(p.price));
@@ -554,7 +555,7 @@ document.addEventListener("input",e=>{
   if(row&&row.dataset.pno!==(p?String(p.no):"")){const pos=e.target.selectionStart;row.outerHTML=goodsHTML([gid,S.m.goods[gid]]);fill();const ni=document.querySelector(`[data-gno="${gid}"]`);if(ni){ni.focus();try{ni.setSelectionRange(pos,pos)}catch(x){}}}}
  calc();
 });
-document.addEventListener("change",e=>{if(e.target.tagName==="SELECT"&&e.target.dataset.k){write(e.target.dataset.k,e.target.value);calc()}});
+document.addEventListener("change",e=>{if(e.target.tagName==="SELECT"&&e.target.dataset.k){ensureSign(e.target.dataset.k);write(e.target.dataset.k,e.target.value);calc()}});
 document.querySelector("nav").addEventListener("click",e=>{const a=e.target.closest("a[href^='#']");if(!a)return;e.preventDefault();document.querySelector(a.getAttribute("href"))?.scrollIntoView({behavior:"smooth",block:"start"})});
 document.addEventListener("click",async e=>{
  const t=e.target.closest("button");if(!t)return;const ds=t.dataset;
@@ -585,7 +586,7 @@ $("#newName").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefaul
 $("#addGoods").onclick=()=>{const id="g"+uid();write(`m:goods.${id}`,{order:Date.now()});build();document.querySelector(`[data-gno="${id}"]`)?.focus()};
 $("#saveNow").onclick=()=>flushAll();
 $("#lockBtn").onclick=async()=>{if(!isOwner||!key)return;write("m:locked",!S.m.locked);gate();clearTimeout(tmr.m);await flush("m")};
-$("#logout").onclick=async e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent="もう一度押すとログアウト";setTimeout(()=>{delete b.dataset.sure;b.textContent="ログアウト"},3000);return}b.textContent="ログアウト中…";await flushAll().catch(()=>{});try{["drinkform_tok","drinkform_role","drinkform_bar"].forEach(k=>localStorage.removeItem(k))}catch(x){}location.reload()};
+$("#logout").onclick=async e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent="もう一度押すとログアウト";setTimeout(()=>{delete b.dataset.sure;b.textContent="ログアウト"},3000);return}b.textContent="ログアウト中…";await flushAll().catch(()=>{});try{["drinkform_tok","drinkform_role","drinkform_bar","drinkform_sign"].forEach(k=>localStorage.removeItem(k))}catch(x){}location.reload()};
 $("#date").onchange=$("#part").onchange=async()=>{await flushAll();load()};
 $("#showCsv").onclick=()=>show("売上管理 反映用（CSV）",csv());
 $("#showJson").onclick=()=>show("入力データ（JSON）",JSON.stringify({date:$("#date").value,part:$("#part").value,main:S.m,bars:{外BAR:S.o,中BAR:S.i,"2FBAR":S.f}},null,1));
