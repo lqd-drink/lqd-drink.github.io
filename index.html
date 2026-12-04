@@ -396,7 +396,7 @@ function build(){
  {const al=view==="all";$("#s-basic").hidden=!al;const nb=document.querySelector('nav a[href="#s-basic"]');if(nb)nb.hidden=!al}
  $("#cloakBox").hidden=!(view==="f"||view==="all");
  {const g2=view==="f"||view==="all";$("#s-goods").hidden=!g2;const na=document.querySelector('nav a[href="#s-goods"]');if(na)na.hidden=!g2}
- $("#signerTop").innerHTML=vb?`<input data-k="${view}:signer" placeholder="記入者サイン" aria-label="記入者サイン（${vb[1]}）">`:"";
+ $("#signerTop").innerHTML=vb?`<input data-k="${view}:signer" placeholder="記入者サイン" aria-label="記入者サイン（${vb[1]}）">`:view==="all"?`<input data-k="m:signerAll" placeholder="記入者サイン" aria-label="記入者サイン（全体）">`:"";
  $("#staff").innerHTML=STAFF.map(([r,l])=>`<div class="staff"><b>${l}</b><div class="names">${Array.from({length:staffN(r)},(_,i)=>`<input data-k="m:staff.${r}.${i}" placeholder="名前" aria-label="${l}${i+1}">`).join("")}<button type="button" class="plus" data-addstaff="${r}" aria-label="${l}を追加">＋</button></div></div>`).join("");
  $("#drinkSub").textContent=vb?vb[1]+" の数を入力":view==="all"?"外BAR / 中BAR / 2FBAR":"";
  $("#drinks").innerHTML=view?(view==="all"?ITEMS.map(itemHTML).join(""):ITEMS.map(it=>{const pr=PAIRS.find(p=>p[0]===it.id);if(pr)return `<div class="pair">${itemHTML(it)}${itemHTML(ITEMS.find(x=>x.id===pr[1]))}</div>`;return PAIRS.some(p=>p[1]===it.id)?"":itemHTML(it)}).join("")):`<p class="pad" style="margin:0">上の「外BAR／中BAR／2FBAR」から自分の担当を選んでください。</p>`;
@@ -408,7 +408,7 @@ function build(){
  sig=structure();fill();
 }
 function gate(){
- const need=["o","i","f"].includes(view)&&!String(S[view]?.signer||"").trim();
+ const need=(["o","i","f"].includes(view)&&!String(S[view]?.signer||"").trim())||(view==="all"&&!isOwner&&!String(S.m?.signerAll||"").trim());
  const mn=document.querySelector("main");mn.inert=need;mn.classList.toggle("locked",need);
  $("#saveNow").disabled=need;$("#signGate").hidden=!need;
 }
@@ -424,6 +424,7 @@ async function renderWho(){
  const wl=document.createElement("div");wl.className="wl";
  for(const[d,l]of [["o","外BAR"],["i","中BAR"],["f","2FBAR"]]){const sg=String(S[d]?.signer||"").trim(),t=S[d]?.lastAt;
   const sp=document.createElement("span");sp.textContent=`${l}：${sg||"—"}`+(t?`（最終 ${hm(t)}）`:"");if(!sg)sp.className="none";wl.append(sp)}
+ if(String(S.m?.signerAll||"").trim()){const sp=document.createElement("span");sp.textContent="全体："+String(S.m.signerAll).trim();wl.append(sp)}
  if(S.m?.lastAt){const sp=document.createElement("span");sp.textContent=`共通欄 最終 ${hm(S.m.lastAt)}`;wl.append(sp)}
  box.append(wl);
 }
@@ -535,7 +536,7 @@ function load(){
 }
 
 document.addEventListener("input",e=>{
- const k=e.target.dataset?.k;if(!k)return;write(k,e.target.value);if(/:signer$/.test(k))gate();
+ const k=e.target.dataset?.k;if(!k)return;write(k,e.target.value);if(/:signer(All)?$/.test(k))gate();
  const gid=e.target.dataset.gno;
  if(gid){const p=findProduct(e.target.value);const row=document.querySelector(`.goods[data-gid="${gid}"]`);
   if(p){write(`m:goods.${gid}.name`,String(p.name||"").replace(/\s*Designed by .*$/,""));if(p.price)write(`m:goods.${gid}.price`,String(p.price));
