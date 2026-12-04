@@ -181,6 +181,7 @@ body.test header{border-bottom:3px solid #ff9f1c}
  <div class="seg" id="barSeg" role="group" aria-label="担当"></div>
  <div class="who" id="who"></div>
  <p id="signGate" hidden>記入者サインを入れると入力できます</p>
+ <div id="lockRow" class="ownerOnly" hidden style="margin-top:8px"><button type="button" id="lockBtn" class="sm" style="width:100%"></button></div>
  <nav><a href="#s-basic" hidden>記入者</a><a href="#s-staff">スタッフ</a><a href="#s-door">入場・精算</a><a href="#s-drink">ドリンク</a><a href="#s-extra">追加品目</a><a href="#s-goods">グッズ</a><a href="#s-sum" class="ownerOnly" hidden>集計</a></nav>
 </header>
 <main>
@@ -237,7 +238,7 @@ const TESTMODE=String("<?= test ?>")==="true"||new URLSearchParams(location.sear
 function deviceId(){try{let v=localStorage.getItem("drinkform_dev");if(!v){v="d"+Date.now().toString(36)+Math.random().toString(36).slice(2,8);localStorage.setItem("drinkform_dev",v)}return v}catch(x){return "d_anon"}}
 const API="https://script.google.com/macros/s/AKfycbxCvVC2Bm0QuHRtbyDBrq2QFWwAiA8BHAVzFoUbKGroNnXAH3rEuxaPMTBKDSKMlPj-/exec";
 function gcall(fn,...args){return fetch(API,{method:"POST",credentials:"omit",redirect:"follow",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({fn,args})}).then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}).then(r=>{if(r&&r.error==="server")throw new Error(r.message);return r}).catch(e=>{throw{code:"unavailable",message:String(e)}})}
-async function call(op,a){const r=await gcall("api",GAS.token,op,a);if(r&&r.error==="auth"){try{localStorage.removeItem("drinkform_tok")}catch(x){}location.reload();throw{code:"auth"}}if(r&&r.error)throw{code:r.error==="perm"?"invalid_argument":"unavailable"};return r}
+async function call(op,a){const r=await gcall("api",GAS.token,op,a);if(r&&r.error==="auth"){try{localStorage.removeItem("drinkform_tok")}catch(x){}location.reload();throw{code:"auth"}}if(r&&r.error)throw{code:r.error==="perm"?"invalid_argument":r.error==="locked"?"locked":"unavailable"};return r}
 function gasLogin(){return new Promise(async res=>{
  let tok=null,role=null;try{tok=localStorage.getItem("drinkform_tok");role=localStorage.getItem("drinkform_role")}catch(x){}
  if(tok){GAS.token=tok;GAS.role=role||"staff";try{await gcall("api",tok,"poll",{paths:[]}).then(r=>{if(r&&r.error)throw 0});return res()}catch(x){GAS.token=null}}
@@ -332,6 +333,7 @@ const staffN=r=>Math.max(3,num(gp(S.m,"staffN."+r)));
 
 function status(t,c){const s=$("#status");s.textContent=t;s.className=c||""}
 function write(k,v){
+ if(!isOwner&&S.m?.locked)return;
  const[d,p]=split(k);sp(S[d],p,v);
  if(d!=="m"&&d!=="s"&&!exists.m&&!(pend.m&&Object.keys(pend.m).length))write("m:date",$("#date").value);
  pend[d]=merge(pend[d]||{},nest(p,v));(pkeys[d]=pkeys[d]||new Set).add(p);
@@ -352,6 +354,7 @@ async function flush(d){
  }catch(e){
   if(e?.code==="invalid_argument"&&exists[d]){try{await ref.set(merge(structuredClone(S[d]),p));exists[d]=true;status("保存済み","ok")}catch(e2){status("保存の権限がありません","err")}}
   else if(e?.code==="invalid_argument")status("保存の権限がありません","err");
+  else if(e?.code==="locked")status("ロック中のため保存できません","err");
   else{pend[d]=merge(p,pend[d]||{});status("保存できません。再試行します","err");setTimeout(()=>flush(d),4000)}
  }
  busy[d]=false;if(pend[d]&&Object.keys(pend[d]).length)flush(d);
@@ -408,9 +411,15 @@ function build(){
  sig=structure();fill();
 }
 function gate(){
- const need=(["o","i","f"].includes(view)&&!String(S[view]?.signer||"").trim())||(view==="all"&&!isOwner&&!String(S.m?.signerAll||"").trim());
+ const lk=!!S.m?.locked,mine=!isOwner&&lk;
+ const sign=(["o","i","f"].includes(view)&&!String(S[view]?.signer||"").trim())||(view==="all"&&!isOwner&&!String(S.m?.signerAll||"").trim());
+ const need=mine||sign;
  const mn=document.querySelector("main");mn.inert=need;mn.classList.toggle("locked",need);
- $("#saveNow").disabled=need;$("#signGate").hidden=!need;
+ $("#saveNow").disabled=need;
+ const msg=mine?"今井さんがロックしています。解除されるまで修正できません":sign?"記入者サインを入れると入力できます":lk?"ロック中：スタッフは修正できません":"";
+ const g=$("#signGate");g.textContent=msg;g.hidden=!msg;
+ document.querySelectorAll("#signerTop input,#title").forEach(i=>i.disabled=mine);
+ const lb=$("#lockBtn");if(lb){lb.textContent=lk?"ロックを解除する":"この公演をロックする";lb.style.background=lk?"#e4007f":"";lb.style.color=lk?"#fff":""}
 }
 function fill(){
  document.querySelectorAll("[data-k]").forEach(el=>{
@@ -574,6 +583,7 @@ $("#addItem").onclick=()=>{
 $("#newName").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("#newPrice").focus()}});
 $("#addGoods").onclick=()=>{const id="g"+uid();write(`m:goods.${id}`,{order:Date.now()});build();document.querySelector(`[data-gno="${id}"]`)?.focus()};
 $("#saveNow").onclick=()=>flushAll();
+$("#lockBtn").onclick=async()=>{if(!isOwner||!key)return;write("m:locked",!S.m.locked);gate();clearTimeout(tmr.m);await flush("m")};
 $("#logout").onclick=async e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent="もう一度押すとログアウト";setTimeout(()=>{delete b.dataset.sure;b.textContent="ログアウト"},3000);return}b.textContent="ログアウト中…";await flushAll().catch(()=>{});try{["drinkform_tok","drinkform_role","drinkform_bar"].forEach(k=>localStorage.removeItem(k))}catch(x){}location.reload()};
 $("#date").onchange=$("#part").onchange=async()=>{await flushAll();load()};
 $("#showCsv").onclick=()=>show("売上管理 反映用（CSV）",csv());
