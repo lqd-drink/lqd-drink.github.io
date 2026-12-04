@@ -235,16 +235,16 @@ body.test header{border-bottom:3px solid #ff9f1c}
 try{history.scrollRestoration="manual"}catch(x){}
 const GAS={token:null,role:""};
 const TESTMODE=String("<?= test ?>")==="true"||new URLSearchParams(location.search).get("test")==="1",RP=TESTMODE?"test/reports":"reports";
-function deviceId(){try{let v=localStorage.getItem("drinkform_dev");if(!v){v="d"+Date.now().toString(36)+Math.random().toString(36).slice(2,8);localStorage.setItem("drinkform_dev",v)}return v}catch(x){return "d_anon"}}
+function deviceId(){try{let v=localStorage.getItem("drinkform_dev");if(!v){v="d"+[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,"0")).join("");localStorage.setItem("drinkform_dev",v)}return v}catch(x){return "d_anon"}}
 const API="https://script.google.com/macros/s/AKfycbxCvVC2Bm0QuHRtbyDBrq2QFWwAiA8BHAVzFoUbKGroNnXAH3rEuxaPMTBKDSKMlPj-/exec";
 function gcall(fn,...args){return fetch(API,{method:"POST",credentials:"omit",redirect:"follow",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({fn,args})}).then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}).then(r=>{if(r&&r.error==="server")throw new Error(r.message);return r}).catch(e=>{throw{code:"unavailable",message:String(e)}})}
-async function call(op,a){const r=await gcall("api",GAS.token,op,a);if(r&&r.error==="auth"){try{localStorage.removeItem("drinkform_tok")}catch(x){}location.reload();throw{code:"auth"}}if(r&&r.error)throw{code:r.error==="perm"?"invalid_argument":r.error==="locked"?"locked":"unavailable"};return r}
+async function call(op,a){const r=await gcall("api",GAS.token,op,a,deviceId());if(r&&r.error==="auth"){try{localStorage.removeItem("drinkform_tok")}catch(x){}location.reload();throw{code:"auth"}}if(r&&r.error)throw{code:r.error==="perm"?"invalid_argument":r.error==="locked"?"locked":"unavailable"};return r}
 function gasLogin(){return new Promise(async res=>{
  let tok=null,role=null;try{tok=localStorage.getItem("drinkform_tok");role=localStorage.getItem("drinkform_role")}catch(x){}
- if(tok){GAS.token=tok;GAS.role=role||"staff";try{await gcall("api",tok,"poll",{paths:[]}).then(r=>{if(r&&r.error)throw 0});return res()}catch(x){GAS.token=null}}
+ if(tok){GAS.token=tok;GAS.role=role||"staff";try{await gcall("api",tok,"poll",{paths:[]},deviceId()).then(r=>{if(r&&r.error)throw 0});return res()}catch(x){GAS.token=null}}
  const g=document.getElementById("pinGate"),inp=document.getElementById("pinIn"),msg=document.getElementById("pinMsg");g.hidden=false;inp.focus();
- const go=async()=>{msg.textContent="確認中…";const r=await gcall("login",inp.value).catch(()=>({}));
-  if(!r||!r.token){msg.textContent="暗証番号が違います";inp.value="";inp.focus();return}
+ const go=async()=>{msg.textContent="確認中…";const r=await gcall("login",inp.value,deviceId()).catch(()=>({}));
+  if(!r||!r.token){msg.textContent=(r&&r.msg)||"暗証番号が違います";inp.value="";inp.focus();return}
   GAS.token=r.token;GAS.role=r.role;try{localStorage.setItem("drinkform_tok",r.token);localStorage.setItem("drinkform_role",r.role)}catch(x){}g.hidden=true;scrollTo(0,0);res()};
  document.getElementById("pinBtn").onclick=go;inp.onkeydown=e=>{if(e.key==="Enter")go()};
 })}
