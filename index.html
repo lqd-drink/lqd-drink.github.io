@@ -185,7 +185,7 @@ body.test header{border-bottom:3px solid #ff9f1c}
  <nav><a href="#s-basic" hidden>記入者</a><a href="#s-staff">スタッフ</a><a href="#s-door">入場・精算</a><a href="#s-drink">ドリンク</a><a href="#s-extra">追加品目</a><a href="#s-goods">グッズ</a><a href="#s-sum" class="ownerOnly" hidden>集計</a></nav>
 </header>
 <main>
- <section id="s-basic" hidden><h2>記入者（3BAR）</h2><div class="pad">
+ <section id="s-basic" hidden><h2>記入者</h2><div class="pad">
   <div id="signers"></div>
  </div></section>
 
@@ -396,7 +396,7 @@ function build(){
  $("#barSeg").innerHTML=BARS.concat([["all","全体"]]).map(([b,l])=>`<button type="button" data-bar="${b}" aria-pressed="${view===b}">${l}</button>`).join("");
  document.querySelectorAll(".ownerOnly").forEach(e=>e.hidden=!isOwner);
  const vb=BARS.find(([b])=>b===view);
- $("#signers").innerHTML=view==="all"?`<div class="g4" style="grid-template-columns:repeat(3,minmax(0,1fr))">${BARS.map(([b,l])=>`<div><label>記入者（${l}）</label><input data-k="${b}:signer"></div>`).join("")}</div>`
+ $("#signers").innerHTML=view==="all"?`<div class="g4" style="grid-template-columns:repeat(3,minmax(0,1fr))">${BARS.map(([b,l])=>`<div><label>${l}</label><input data-k="${b}:signer"></div>`).join("")}</div>`
   :"";
  {const al=view==="all";$("#s-basic").hidden=!al;const nb=document.querySelector('nav a[href="#s-basic"]');if(nb)nb.hidden=!al}
  $("#cloakBox").hidden=!(view==="f"||view==="all");
