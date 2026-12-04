@@ -165,6 +165,7 @@ nav a{border-radius:99px!important}
 #signGate{margin:8px 0 0;padding:8px 10px;background:#fde8f2;color:#e4007f;font-size:13px;font-weight:500;border:1px solid #f5b5d3}
 main.locked{opacity:.45}
 header{position:static}section{scroll-margin-top:12px}
+main{padding-bottom:16px}#logoutBox{text-align:center;padding:4px 0 110px}#logoutBox button{color:#888;min-width:12em}
 #testBar{background:#ff9f1c;color:#fff;font-size:13px;font-weight:500;padding:6px 10px;margin:0 0 10px;display:flex;justify-content:space-between;align-items:center;gap:8px}#testBar[hidden]{display:none!important}#testBar button{min-height:30px;padding:2px 10px;font-size:12px;background:#fff;color:#c25e00;border:0}
 body.test header{border-bottom:3px solid #ff9f1c}
 </style></head><body>
@@ -224,6 +225,7 @@ body.test header{border-bottom:3px solid #ff9f1c}
    <textarea id="bulk" placeholder="T01,ツアーTシャツ,4000,黒/白,S/M/L/XL"></textarea>
    <button type="button" class="pri mt" id="bulkAdd">登録</button><p class="hint" id="bulkMsg"></p></div></section>
 </main>
+<div id="logoutBox"><button type="button" id="logout" class="sm">ログアウト</button></div>
 <div class="bar"><div class="t1" id="barInfo">担当を選んでください</div><button type="button" class="pri" id="saveNow">保存</button></div>
 
 <dialog id="dlg"><h2 style="margin:0;padding:12px;background:var(--cell);font-size:15px" id="dlgT"></h2><div class="pad" id="dlgB"></div><div style="padding:10px 12px;display:flex;gap:8px;justify-content:flex-end;border-top:1px solid var(--line)"><button type="button" id="dlgCopy">コピー</button><button type="button" id="dlgClose" class="pri">閉じる</button></div></dialog>
@@ -570,6 +572,7 @@ $("#addItem").onclick=()=>{
 $("#newName").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("#newPrice").focus()}});
 $("#addGoods").onclick=()=>{const id="g"+uid();write(`m:goods.${id}`,{order:Date.now()});build();document.querySelector(`[data-gno="${id}"]`)?.focus()};
 $("#saveNow").onclick=()=>flushAll();
+$("#logout").onclick=async e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent="もう一度押すとログアウト";setTimeout(()=>{delete b.dataset.sure;b.textContent="ログアウト"},3000);return}b.textContent="ログアウト中…";await flushAll().catch(()=>{});try{["drinkform_tok","drinkform_role","drinkform_bar"].forEach(k=>localStorage.removeItem(k))}catch(x){}location.reload()};
 $("#date").onchange=$("#part").onchange=async()=>{await flushAll();load()};
 $("#showCsv").onclick=()=>show("売上管理 反映用（CSV）",csv());
 $("#showJson").onclick=()=>show("入力データ（JSON）",JSON.stringify({date:$("#date").value,part:$("#part").value,main:S.m,bars:{外BAR:S.o,中BAR:S.i,"2FBAR":S.f}},null,1));
