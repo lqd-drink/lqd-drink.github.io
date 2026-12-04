@@ -413,12 +413,12 @@ function build(){
 function gate(){
  const lk=!!S.m?.locked,mine=!isOwner&&lk;
  const sign=(["o","i","f"].includes(view)&&!String(S[view]?.signer||"").trim())||(view==="all"&&!isOwner&&!String(S.m?.signerAll||"").trim());
- const need=mine||sign;
+ const nov=!view,need=mine||nov||sign;
  const mn=document.querySelector("main");mn.inert=need;mn.classList.toggle("locked",need);
  $("#saveNow").disabled=need;
- const msg=mine?"ロックされています":sign?"記入者サインを入れると入力できます":lk?(S.m?.reflectedAt?"Excel反映済み（"+new Date(S.m.reflectedAt).toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})+"）・ロック中":"ロック中：スタッフは修正できません"):"";
+ const msg=mine?"ロックされています":nov?"上の「外BAR／中BAR／2FBAR／全体」から担当を選ぶと入力できます":sign?"記入者サインを入れると入力できます":lk?(S.m?.reflectedAt?"Excel反映済み（"+new Date(S.m.reflectedAt).toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})+"）・ロック中":"ロック中：スタッフは修正できません"):"";
  const g=$("#signGate");g.textContent=msg;g.hidden=!msg;
- document.querySelectorAll("#signerTop input,#title").forEach(i=>i.disabled=mine);
+ document.querySelectorAll("#signerTop input,#title").forEach(i=>i.disabled=mine||nov);
  const lb=$("#lockBtn");if(lb){lb.textContent=lk?"ロックを解除する":"この公演をロックする";lb.style.background=lk?"#e4007f":"";lb.style.color=lk?"#fff":""}
 }
 function fill(){
