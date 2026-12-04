@@ -216,7 +216,7 @@ body.test header{border-bottom:3px solid #ff9f1c}
 
  <section id="s-goods"><h2>グッズ売上</h2><div id="goods"></div><button class="add" type="button" id="addGoods">＋ 商品を追加</button><datalist id="plist"></datalist></section>
 
- <section id="s-sum" class="owner ownerOnly" hidden><h2>集計 <small>あなただけに表示</small></h2><div id="summary"></div>
+ <section id="s-sum" class="owner ownerOnly" hidden><h2>集計 <small>あなただけに表示</small></h2><div id="summary"></div><p class="hint" id="pinInfo" style="padding:10px 16px 0;margin:0"></p>
   <div class="pad" style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="showCsv" class="pri">売上管理用に見る</button><button type="button" id="showJson">データ(JSON)</button><button type="button" id="openList">履歴</button></div></section>
 
  <section id="s-master" class="owner" hidden><h2>グッズ商品マスター <small>品番を入れると商品名が出ます</small></h2>
@@ -231,6 +231,7 @@ body.test header{border-bottom:3px solid #ff9f1c}
 <dialog id="dlg"><h2 style="margin:0;padding:12px;background:var(--cell);font-size:15px" id="dlgT"></h2><div class="pad" id="dlgB"></div><div style="padding:10px 12px;display:flex;gap:8px;justify-content:flex-end;border-top:1px solid var(--line)"><button type="button" id="dlgCopy">コピー</button><button type="button" id="dlgClose" class="pri">閉じる</button></div></dialog>
 
 <script>
+try{history.scrollRestoration="manual"}catch(x){}
 const GAS={token:null,role:""};
 const TESTMODE=String("<?= test ?>")==="true"||new URLSearchParams(location.search).get("test")==="1",RP=TESTMODE?"test/reports":"reports";
 function deviceId(){try{let v=localStorage.getItem("drinkform_dev");if(!v){v="d"+Date.now().toString(36)+Math.random().toString(36).slice(2,8);localStorage.setItem("drinkform_dev",v)}return v}catch(x){return "d_anon"}}
@@ -243,7 +244,7 @@ function gasLogin(){return new Promise(async res=>{
  const g=document.getElementById("pinGate"),inp=document.getElementById("pinIn"),msg=document.getElementById("pinMsg");g.hidden=false;inp.focus();
  const go=async()=>{msg.textContent="確認中…";const r=await gcall("login",inp.value).catch(()=>({}));
   if(!r||!r.token){msg.textContent="暗証番号が違います";inp.value="";inp.focus();return}
-  GAS.token=r.token;GAS.role=r.role;try{localStorage.setItem("drinkform_tok",r.token);localStorage.setItem("drinkform_role",r.role)}catch(x){}g.hidden=true;res()};
+  GAS.token=r.token;GAS.role=r.role;try{localStorage.setItem("drinkform_tok",r.token);localStorage.setItem("drinkform_role",r.role)}catch(x){}g.hidden=true;scrollTo(0,0);res()};
  document.getElementById("pinBtn").onclick=go;inp.onkeydown=e=>{if(e.key==="Enter")go()};
 })}
 const GASDB=(()=>{
@@ -374,7 +375,7 @@ function itemHTML(it){
   return `<div class="item"><div class="ihead">${itemHead(it)}${it.free?`<button type="button" class="sm" data-rmx="${it.id}">削除</button>`:""}</div><div class="body">${it.stock?stockInputs(b,it):""}<div class="qty"><div><label>販売</label><input inputmode="tel" class="num" data-k="${b}:items.${it.id}.sold"></div>${it.tkt?`<div><label>引換（チケット）</label><input inputmode="tel" class="num" data-k="${b}:items.${it.id}.tkt"></div>`:""}</div></div></div>`;
  }
  const row=(k,lb,cls)=>`<tr class="${cls||""}"><td class="lb">${lb}</td>${BARS.map(([b])=>`<td><input inputmode="tel" class="num" data-k="${b}:items.${it.id}.${k}"></td>`).join("")}<td class="tot num" data-t="${it.id}.${k}"></td></tr>`;
- return `<div class="item"><div class="ihead">${itemHead(it)}${it.stock&&!showAdd(it.id,BARS.map(x=>x[0]))?`<button type="button" class="sm" data-openadd="${it.id}">＋補充</button>`:it.stock&&!hasAdd(it.id,BARS.map(x=>x[0]))?`<button type="button" class="sm" data-closeadd="${it.id}">補充を閉じる</button>`:""}${it.stock?`<label class="csz">入数<input class="num" inputmode="numeric" data-k="s:caseSize.${it.id}" placeholder="—"></label>`:""}<span class="sum" data-s="${it.id}"></span>${it.free?`<button type="button" class="sm" data-rmx="${it.id}">削除</button>`:""}</div><div class="body"><table class="t"><tr><th></th>${BARS.map(([,l])=>`<th>${l}</th>`).join("")}<th>計</th></tr>${it.stock?PREP.slice(0,showAdd(it.id,BARS.map(x=>x[0]))?4:2).map(([k,l])=>row(k,l)).join("")+[["cs","残 C/S"],["pcs","残 PCS"]].map(([k,l])=>`<tr><td class="lb">${l}</td>${BARS.map(([b])=>`<td class="ro2 num" data-r="${it.id}.${b}.${k}"></td>`).join("")}<td class="tot num" data-rt="${it.id}.${k}"></td></tr>`).join(""):""}${row("sold","販売",it.stock?"sep":"")}${it.tkt?row("tkt","引換"):""}</table></div></div>`;
+ return `<div class="item"><div class="ihead">${itemHead(it)}${it.stock&&!showAdd(it.id,BARS.map(x=>x[0]))?`<button type="button" class="sm" data-openadd="${it.id}">＋補充</button>`:it.stock&&!hasAdd(it.id,BARS.map(x=>x[0]))?`<button type="button" class="sm" data-closeadd="${it.id}">補充を閉じる</button>`:""}${it.stock&&isOwner?`<label class="csz">入数<input class="num" inputmode="numeric" data-k="s:caseSize.${it.id}" placeholder="—"></label>`:""}<span class="sum" data-s="${it.id}"></span>${it.free?`<button type="button" class="sm" data-rmx="${it.id}">削除</button>`:""}</div><div class="body"><table class="t"><tr><th></th>${BARS.map(([,l])=>`<th>${l}</th>`).join("")}<th>計</th></tr>${it.stock?PREP.slice(0,showAdd(it.id,BARS.map(x=>x[0]))?4:2).map(([k,l])=>row(k,l)).join("")+[["cs","残 C/S"],["pcs","残 PCS"]].map(([k,l])=>`<tr><td class="lb">${l}</td>${BARS.map(([b])=>`<td class="ro2 num" data-r="${it.id}.${b}.${k}"></td>`).join("")}<td class="tot num" data-rt="${it.id}.${k}"></td></tr>`).join(""):""}${row("sold","販売",it.stock?"sep":"")}${it.tkt?row("tkt","引換"):""}</table></div></div>`;
 }
 function goodsHTML([id,g]){
  const p=findProduct(g.no),sizes=p?.sizes||[];
@@ -387,7 +388,7 @@ function findProduct(no){no=String(no||"").trim().toLowerCase();return no?produc
 
 function structure(){return JSON.stringify([view,isOwner,allItems().filter(x=>x.stock).map(x=>showAdd(x.id,view==="all"?BARS.map(y=>y[0]):view?[view]:[])),extras().map(x=>x.id),goodsRows().map(g=>g[0]),STAFF.map(([r])=>staffN(r)),products.length])}
 function build(){
- $("#barSeg").innerHTML=BARS.concat(isOwner?[["all","全体"]]:[]).map(([b,l])=>`<button type="button" data-bar="${b}" aria-pressed="${view===b}">${l}</button>`).join("");
+ $("#barSeg").innerHTML=BARS.concat([["all","全体"]]).map(([b,l])=>`<button type="button" data-bar="${b}" aria-pressed="${view===b}">${l}</button>`).join("");
  document.querySelectorAll(".ownerOnly").forEach(e=>e.hidden=!isOwner);
  const vb=BARS.find(([b])=>b===view);
  $("#signers").innerHTML=view==="all"?`<div class="g4" style="grid-template-columns:repeat(3,minmax(0,1fr))">${BARS.map(([b,l])=>`<div><label>記入者（${l}）</label><input data-k="${b}:signer"></div>`).join("")}</div>`
@@ -601,7 +602,8 @@ build();status("この端末にだけ一時保存","err");
  await gasLogin();
  db=GASDB;user={isOwner:async()=>GAS.role==="owner",id:async()=>deviceId(),profiles:async()=>({})};
  myId=deviceId();isOwner=GAS.role==="owner";
- if(!isOwner&&view==="all")view="";
+ if(isOwner)call("info",{}).then(r=>{const e=$("#pinInfo");if(e&&r&&r.staffPin)e.textContent="今月のスタッフ用暗証番号："+r.staffPin+"（毎月1日12時に自動で変わり、メールで届きます）"}).catch(()=>{});
+ scrollTo(0,0);
  if(TESTMODE){$("#testBar").hidden=false;$("#clearTest").hidden=!isOwner;document.body.classList.add("test");document.title+="（テスト）";
   $("#clearTest").onclick=async e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent="本当に全部消す";return}b.textContent="消しています…";try{const r=await call("clearTest",{});b.textContent=r.n+"件消しました"}catch(x){b.textContent="消せませんでした"}delete b.dataset.sure;setTimeout(()=>b.textContent="テストデータを消す",2500);load()}}
  if(db)db.doc("settings/items").onSnapshot(sn=>{exists.s=sn.exists;const inc=sn.exists?structuredClone(sn.data()):{};for(const p of pkeys.s||[])sp(inc,p,gp(S.s,p));S.s=inc;refresh()},()=>{});
