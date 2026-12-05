@@ -189,7 +189,7 @@ body.test header{border-bottom:3px solid #ff9f1c}
   <div id="signers"></div>
  </div></section>
 
- <section id="s-price" hidden><h2>この公演の料金 <small>いつもと違う日だけ</small></h2><div class="pad" id="priceBox"></div></section>
+ <section id="s-price" hidden></section>
 
  <section id="s-staff"><h2>スタッフ配置 <small id="staffCount"></small></h2><div class="pad" id="staff"></div></section>
 
@@ -213,8 +213,8 @@ body.test header{border-bottom:3px solid #ff9f1c}
  </div></section>
 
  <section id="s-door"><h2>精算</h2><div class="pad">
-  <div class="g2"><div><label>開始金額 ¥</label><input inputmode="numeric" class="yen" data-k="m:cash.start"></div><div><label>現金終了金額 ¥</label><input inputmode="numeric" class="yen" data-k="m:cash.end"></div></div>
-  <div class="mt"><label>電子決済 TOTAL（明細総合計） ¥</label><input inputmode="numeric" class="yen" data-k="m:epay.total"></div>
+  <div id="cashBox"></div>
+  <div class="mt" id="epTotalBox"><label>電子決済 TOTAL（明細総合計） ¥</label><input inputmode="numeric" class="yen" data-k="m:epay.total"></div>
   <div class="mt"><label>電子決済 ドリンク ¥</label><input inputmode="numeric" class="yen" data-k="m:epay.drink"></div>
   <p class="hint" id="epayCheck"></p>
  </div></section>
@@ -347,6 +347,8 @@ function remCalc(o,id){const it=gp(o,"items."+id)||{},n=caseN(id);let cs=num(it.
 const extras=()=>Object.entries(S.m.extra||{}).filter(([,x])=>x).sort((a,b)=>(a[1].order||0)-(b[1].order||0)).map(([id,x])=>({id,name:x.name||"",price:num(x.price),tkt:1,stock:1,free:1}));
 const isSet=v=>v!==undefined&&v!==null&&String(v).trim()!=="";
 const effPrice=it=>it.free?it.price:(isSet(gp(S.m,"price.items."+it.id))?num(gp(S.m,"price.items."+it.id)):it.price);   // この公演だけの単価
+let priceOpen=false;
+const priceChanged=()=>isSet(gp(S.m,"price.charge"))||ITEMS.some(it=>isSet(gp(S.m,"price.items."+it.id)));
 const chargePrice=()=>isSet(gp(S.m,"price.charge"))?num(gp(S.m,"price.charge")):600;
 const allItems=()=>ITEMS.map(it=>({...it,price:effPrice(it)})).concat(extras());
 const goodsRows=()=>Object.entries(S.m.goods||{}).filter(([,g])=>g).sort((a,b)=>(a[1].order||0)-(b[1].order||0));
@@ -410,7 +412,7 @@ function goodsHTML([id,g]){
 }
 function findProduct(no){no=String(no||"").trim().toLowerCase();return no?products.find(p=>String(p.no).trim().toLowerCase()===no):null}
 
-function structure(){return JSON.stringify([view,isOwner,allItems().filter(x=>x.stock).map(x=>showAdd(x.id,view==="all"?BARS.map(y=>y[0]):view?[view]:[])),extras().map(x=>x.id),goodsRows().map(g=>g[0]),STAFF.map(([r])=>staffN(r)),products.length])}
+function structure(){return JSON.stringify([view,isOwner,priceOpen?"o":priceChanged(),allItems().filter(x=>x.stock).map(x=>showAdd(x.id,view==="all"?BARS.map(y=>y[0]):view?[view]:[])),extras().map(x=>x.id),goodsRows().map(g=>g[0]),STAFF.map(([r])=>staffN(r)),products.length])}
 function build(){
  $("#barSeg").innerHTML=[["c","チャージ"]].concat(BARS,[["all","全体"]]).map(([b,l])=>`<button type="button" data-bar="${b}" aria-pressed="${view===b}">${l}</button>`).join("");
  document.querySelectorAll(".ownerOnly").forEach(e=>e.hidden=!isOwner);
@@ -420,7 +422,10 @@ function build(){
  {const al=view==="all";$("#s-basic").hidden=!al;const nb=document.querySelector('nav a[href="#s-basic"]');if(nb)nb.hidden=!al}
  $("#s-cloak").hidden=!(view==="f"||view==="all");
  $("#s-price").hidden=view!=="all";
- $("#priceBox").innerHTML=view==="all"?`<div class="g4"><div><label>チャージ</label><input class="yen" inputmode="numeric" data-k="m:price.charge" placeholder="600"></div>${ITEMS.map(it=>`<div><label>${esc(it.name)}</label><input class="yen" inputmode="numeric" data-k="m:price.items.${it.id}" placeholder="${it.price}"></div>`).join("")}</div><p class="hint">空欄はいつもの料金です（薄い数字）。0円の日は「0」と入れてください。</p>`:"";
+ $("#s-price").innerHTML=view!=="all"?"":!priceOpen?`<div class="pad"><button type="button" class="sm" data-price="open" style="width:100%">基本料金変更${priceChanged()?"（変更あり）":""}</button></div>`:`<h2>この公演の料金</h2><div class="pad"><div class="g4"><div><label>チャージ</label><input class="yen" inputmode="numeric" data-k="m:price.charge" placeholder="600"></div>${ITEMS.map(it=>`<div><label>${esc(it.name)}</label><input class="yen" inputmode="numeric" data-k="m:price.items.${it.id}" placeholder="${it.price}"></div>`).join("")}</div><p class="hint">空欄はいつもの料金です（薄い数字）。0円の日は「0」と入れてください。</p><button type="button" class="sm mt" data-price="close" style="width:100%">閉じる</button></div>`;
+ $("#epTotalBox").hidden=view!=="all";
+ {const D4=[["c","チャージ"],["o","外BAR"],["i","中BAR"],["f","2FBAR"]],inp=(d,k)=>`<input class="yen" inputmode="numeric" data-k="m:cashBy.${d}.${k}">`;
+  $("#cashBox").innerHTML=!view?"":view==="all"?`<table class="t"><tr><th></th><th>開始金額 ¥</th><th>現金終了金額 ¥</th></tr>${D4.map(([d,l])=>`<tr><td class="lb">${l}</td><td>${inp(d,"start")}</td><td>${inp(d,"end")}</td></tr>`).join("")}<tr class="sep"><td class="lb">合計</td><td class="tot yen" id="cashStartT"></td><td class="tot yen" id="cashEndT"></td></tr></table>`:`<div class="g2"><div><label>開始金額 ¥</label>${inp(view,"start")}</div><div><label>現金終了金額 ¥</label>${inp(view,"end")}</div></div>`}
  $("#s-drink").hidden=$("#s-extra").hidden=view==="c";
  $("#notesBox").innerHTML=!view?`<p class="hint" style="margin:0">担当を選ぶと入力できます。</p>`:(view==="all"?[["c","チャージ"],...BARS]:[[view]]).map(([b,l])=>`${l?`<label class="mt">${l}</label>`:""}<textarea data-k="m:notes.${b}" aria-label="その他連絡${l?"（"+l+"）":""}"></textarea>`).join("");
  {const g2=view==="f"||view==="all";$("#s-goods").hidden=!g2;const na=document.querySelector('nav a[href="#s-goods"]');if(na)na.hidden=!g2}
@@ -495,6 +500,7 @@ function calc(){
  $("#barInfo").innerHTML=view==="c"?"担当<b>チャージ</b>":vb?`担当<b>${esc(vb[1])}</b>`:view==="all"?"全体を表示中":"担当を選んでください";
  {const G=S.m.guest||{},gc=sumExpr(G.general),ge=sumExpr(G.epayN),gw=sumExpr(G.white),gb=sumExpr(G.black),cp=chargePrice(),st=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v};
   st("pcGen",gc+ge);st("pcWhite",gw);st("pcTotal",gc+ge+gw+gb);
+  {const cb=S.m.cashBy||{},sm=k=>["c","o","i","f"].reduce((a,d)=>a+num(cb[d]?.[k]),0);st("cashStartT",yen(sm("start")));st("cashEndT",yen(sm("end")))}
   st("chargeInfo",`チャージ ${yen(cp)}／人　電子決済のチャージ ${yen(ge*cp)}（${ge}人）`);
   document.querySelectorAll("[data-pr]").forEach(e=>{const it=ITEMS.find(x=>x.id===e.dataset.pr);if(it)e.textContent=yen(effPrice(it))})}
  if(!isOwner)return;
@@ -596,6 +602,7 @@ document.addEventListener("click",async e=>{
   if(b&&hasAdd(ds.closeadd,[b])){if(!t.dataset.sure){t.dataset.sure=1;t.textContent="補充を消す？もう一度押す";return}
    write(`${b}:items.${ds.closeadd}.add.cs`,"");write(`${b}:items.${ds.closeadd}.add.pcs`,"")}
   openAdd.delete(ds.closeadd);build()}
+ else if(ds.price){priceOpen=ds.price==="open";build()}
  else if(ds.addstaff){write(`m:staffN.${ds.addstaff}`,staffN(ds.addstaff)+1);build()}
  else if(ds.rmx){if(t.dataset.sure){write(`m:extra.${ds.rmx}`,null);build()}else{t.dataset.sure=1;t.textContent="本当に削除"}}
  else if(ds.rmg){if(t.dataset.sure){write(`m:goods.${ds.rmg}`,null);build()}else{t.dataset.sure=1;t.textContent="本当に削除"}}
