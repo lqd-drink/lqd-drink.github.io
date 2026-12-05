@@ -238,11 +238,11 @@ const TESTMODE=String("<?= test ?>")==="true"||new URLSearchParams(location.sear
 function deviceId(){try{let v=localStorage.getItem("drinkform_dev");if(!v){v="d"+[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,"0")).join("");localStorage.setItem("drinkform_dev",v)}return v}catch(x){return "d_anon"}}
 const API="https://script.google.com/macros/s/AKfycbxCvVC2Bm0QuHRtbyDBrq2QFWwAiA8BHAVzFoUbKGroNnXAH3rEuxaPMTBKDSKMlPj-/exec";
 function gcall(fn,...args){return fetch(API,{method:"POST",credentials:"omit",redirect:"follow",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({fn,args})}).then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}).then(r=>{if(r&&r.error==="server")throw new Error(r.message);return r}).catch(e=>{throw{code:"unavailable",message:String(e)}})}
-async function call(op,a){const r=await gcall("api",GAS.token,op,a,deviceId());if(r&&r.error==="auth"){try{localStorage.removeItem("drinkform_tok")}catch(x){}location.reload();throw{code:"auth"}}if(r&&r.error)throw{code:r.error==="perm"?"invalid_argument":r.error==="locked"?"locked":"unavailable"};return r}
+async function call(op,a){const r=await gcall("api",GAS.token,op,a,deviceId());if(r&&r.error==="auth"){try{["drinkform_tok","drinkform_sign"].forEach(k=>localStorage.removeItem(k));sessionStorage.setItem("drinkform_out","1")}catch(x){}location.reload();throw{code:"auth"}}if(r&&r.error)throw{code:r.error==="perm"?"invalid_argument":r.error==="locked"?"locked":"unavailable"};return r}
 function gasLogin(){return new Promise(async res=>{
  let tok=null,role=null;try{tok=localStorage.getItem("drinkform_tok");role=localStorage.getItem("drinkform_role")}catch(x){}
- if(tok){GAS.token=tok;GAS.role=role||"staff";try{await gcall("api",tok,"poll",{paths:[]},deviceId()).then(r=>{if(r&&r.error)throw 0});return res()}catch(x){GAS.token=null}}
- const g=document.getElementById("pinGate"),inp=document.getElementById("pinIn"),msg=document.getElementById("pinMsg");g.hidden=false;inp.focus();
+ if(tok){GAS.token=tok;GAS.role=role||"staff";try{await gcall("api",tok,"poll",{paths:[]},deviceId()).then(r=>{if(r&&r.error)throw 0});return res()}catch(x){GAS.token=null;try{["drinkform_tok","drinkform_sign"].forEach(k=>localStorage.removeItem(k));sessionStorage.setItem("drinkform_out","1")}catch(y){}}}
+ const g=document.getElementById("pinGate"),inp=document.getElementById("pinIn"),msg=document.getElementById("pinMsg");g.hidden=false;inp.focus();try{if(sessionStorage.getItem("drinkform_out")){msg.textContent="ログインの期限が切れました。もう一度入ってください";sessionStorage.removeItem("drinkform_out")}}catch(x){}
  const go=async()=>{msg.textContent="確認中…";const r=await gcall("login",inp.value,deviceId()).catch(()=>({}));
   if(!r||!r.token){msg.textContent=(r&&r.msg)||"暗証番号が違います";inp.value="";inp.focus();return}
   GAS.token=r.token;GAS.role=r.role;try{localStorage.setItem("drinkform_tok",r.token);localStorage.setItem("drinkform_role",r.role)}catch(x){}g.hidden=true;scrollTo(0,0);res()};
@@ -585,6 +585,7 @@ $("#addItem").onclick=()=>{
 $("#newName").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("#newPrice").focus()}});
 $("#addGoods").onclick=()=>{const id="g"+uid();write(`m:goods.${id}`,{order:Date.now()});build();document.querySelector(`[data-gno="${id}"]`)?.focus()};
 $("#saveNow").onclick=()=>flushAll();
+let lastTouch=Date.now();["pointerdown","keydown"].forEach(ev=>document.addEventListener(ev,()=>{if(GAS.token&&Date.now()-lastTouch>5*60000){lastTouch=Date.now();call("touch",{}).catch(()=>{})}},{passive:true}));   // 操作があればログインの期限を延ばす
 $("#lockBtn").onclick=async()=>{if(!isOwner||!key)return;write("m:locked",!S.m.locked);gate();clearTimeout(tmr.m);await flush("m")};
 $("#logout").onclick=async e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent="もう一度押すとログアウト";setTimeout(()=>{delete b.dataset.sure;b.textContent="ログアウト"},3000);return}b.textContent="ログアウト中…";await flushAll().catch(()=>{});try{["drinkform_tok","drinkform_role","drinkform_bar","drinkform_sign"].forEach(k=>localStorage.removeItem(k))}catch(x){}location.reload()};
 $("#date").onchange=$("#part").onchange=async()=>{await flushAll();load()};
@@ -613,6 +614,7 @@ const t=new Date(Date.now()+9*3600e3);$("#date").value=t.toISOString().slice(0,1
 build();status("この端末にだけ一時保存","err");
 (async()=>{
  await gasLogin();
+ mySign=(()=>{try{return localStorage.getItem("drinkform_sign")||""}catch(x){return""}})();
  db=GASDB;user={isOwner:async()=>GAS.role==="owner",id:async()=>deviceId(),profiles:async()=>({})};
  myId=deviceId();isOwner=GAS.role==="owner";
  if(isOwner)call("info",{}).then(r=>{const e=$("#pinInfo");if(e&&r&&r.staffPin)e.textContent="今月のスタッフ用暗証番号："+r.staffPin+"（毎月1日12時に自動で変わり、メールで届きます）"}).catch(()=>{});
