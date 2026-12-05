@@ -182,30 +182,40 @@ body.test header{border-bottom:3px solid #ff9f1c}
  <div class="who" id="who"></div>
  <p id="signGate" hidden>記入者サインを入れると入力できます</p>
  <div id="lockRow" class="ownerOnly" hidden style="margin-top:8px"><button type="button" id="lockBtn" class="sm" style="width:100%"></button></div>
- <nav><a href="#s-basic" hidden>記入者</a><a href="#s-staff">スタッフ</a><a href="#s-entry">入場</a><a href="#s-door">精算</a><a href="#s-cloak">クローク</a><a href="#s-drink">ドリンク</a><a href="#s-extra">追加品目</a><a href="#s-goods">グッズ</a><a href="#s-notes">その他連絡</a><a href="#s-sum" class="ownerOnly" hidden>集計</a></nav>
+ <nav><a href="#s-basic" hidden>記入者</a><a href="#s-price" hidden>料金</a><a href="#s-staff">スタッフ</a><a href="#s-entry">入場</a><a href="#s-door">精算</a><a href="#s-cloak">クローク</a><a href="#s-drink">ドリンク</a><a href="#s-extra">追加品目</a><a href="#s-goods">グッズ</a><a href="#s-notes">その他連絡</a><a href="#s-sum" class="ownerOnly" hidden>集計</a></nav>
 </header>
 <main>
  <section id="s-basic" hidden><h2>記入者</h2><div class="pad">
   <div id="signers"></div>
  </div></section>
 
+ <section id="s-price" hidden><h2>この公演の料金 <small>いつもと違う日だけ</small></h2><div class="pad" id="priceBox"></div></section>
+
  <section id="s-staff"><h2>スタッフ配置 <small id="staffCount"></small></h2><div class="pad" id="staff"></div></section>
 
  <section id="s-entry"><h2>入場 <small id="entryNote"></small></h2><div class="pad">
-  <label>入場人数</label>
+  <label>チャージ（料金ベース）</label>
   <div class="g3">
-   <div><label>一般</label><input inputmode="tel" class="num" data-k="m:guest.general"></div>
-   <div><label>ゲスト白</label><input inputmode="tel" class="num" data-k="m:guest.white"></div>
-   <div><label>ゲスト黒</label><input inputmode="tel" class="num" data-k="m:guest.black"></div>
-   <div><label>付帯</label><input inputmode="tel" class="num" data-k="m:guest.futai"></div>
+   <div><label>一般（現金）</label><input inputmode="tel" class="num" data-k="m:guest.general"></div>
+   <div><label>ゲスト</label><input inputmode="tel" class="num" data-k="m:guest.white"></div>
+   <div><label>一般（電子）</label><input inputmode="tel" class="num" data-k="m:guest.epayN"></div>
    <div><label>再入場</label><input inputmode="tel" class="num" data-k="m:guest.reentry"></div>
+   <div><label>付帯</label><input inputmode="tel" class="num" data-k="m:guest.futai"></div>
+  </div>
+  <p class="hint" id="chargeInfo"></p>
+  <label class="mt">入場人数</label>
+  <div class="g4">
+   <div><label>一般</label><div class="ro num" id="pcGen"></div></div>
+   <div><label>ゲスト白</label><div class="ro num" id="pcWhite"></div></div>
+   <div><label>ゲスト黒</label><input inputmode="tel" class="num" data-k="m:guest.black"></div>
+   <div><label>合計</label><div class="ro num" id="pcTotal"></div></div>
   </div>
  </div></section>
 
  <section id="s-door"><h2>精算</h2><div class="pad">
   <div class="g2"><div><label>開始金額 ¥</label><input inputmode="numeric" class="yen" data-k="m:cash.start"></div><div><label>現金終了金額 ¥</label><input inputmode="numeric" class="yen" data-k="m:cash.end"></div></div>
   <div class="mt"><label>電子決済 TOTAL（明細総合計） ¥</label><input inputmode="numeric" class="yen" data-k="m:epay.total"></div>
-  <div class="g2 mt"><div><label>電子決済 チャージ ¥</label><input inputmode="numeric" class="yen" data-k="m:epay.charge"></div><div><label>電子決済 ドリンク ¥</label><input inputmode="numeric" class="yen" data-k="m:epay.drink"></div></div>
+  <div class="mt"><label>電子決済 ドリンク ¥</label><input inputmode="numeric" class="yen" data-k="m:epay.drink"></div>
   <p class="hint" id="epayCheck"></p>
  </div></section>
 
@@ -335,7 +345,10 @@ const caseN=id=>num(gp(S.s,"caseSize."+id));
 function remCalc(o,id){const it=gp(o,"items."+id)||{},n=caseN(id);let cs=num(it.prep?.cs)+sumExpr(it.add?.cs),pcs=num(it.prep?.pcs)+sumExpr(it.add?.pcs)-sumExpr(it.sold)-sumExpr(it.tkt);
  if(n>0){const t=cs*n+pcs;cs=t<0?0:Math.floor(t/n);pcs=t<0?t:t-cs*n}return{cs,pcs}}
 const extras=()=>Object.entries(S.m.extra||{}).filter(([,x])=>x).sort((a,b)=>(a[1].order||0)-(b[1].order||0)).map(([id,x])=>({id,name:x.name||"",price:num(x.price),tkt:1,stock:1,free:1}));
-const allItems=()=>ITEMS.concat(extras());
+const isSet=v=>v!==undefined&&v!==null&&String(v).trim()!=="";
+const effPrice=it=>it.free?it.price:(isSet(gp(S.m,"price.items."+it.id))?num(gp(S.m,"price.items."+it.id)):it.price);   // この公演だけの単価
+const chargePrice=()=>isSet(gp(S.m,"price.charge"))?num(gp(S.m,"price.charge")):600;
+const allItems=()=>ITEMS.map(it=>({...it,price:effPrice(it)})).concat(extras());
 const goodsRows=()=>Object.entries(S.m.goods||{}).filter(([,g])=>g).sort((a,b)=>(a[1].order||0)-(b[1].order||0));
 const staffN=r=>Math.max(3,num(gp(S.m,"staffN."+r)));
 
@@ -378,7 +391,7 @@ const ALIAS={beer:["ビール","beer","バドワイザー","budweiser","生ビ�
 function fnv(str){let h=0x811c9dc5;for(const c of str){h^=c.codePointAt(0);h=Math.imul(h,16777619)>>>0}return h.toString(36)}
 function itemHead(it){
  return it.free?`<span class="nm">${esc(it.name||"（名称なし）")}</span><span class="pr">¥</span><input class="p yen" inputmode="numeric" data-k="m:extra.${it.id}.price" placeholder="単価" aria-label="${esc(it.name)}の単価">`
-  :`<span class="nm">${esc(it.name)}</span><span class="pr">${yen(it.price)}</span>`;
+  :`<span class="nm">${esc(it.name)}</span><span class="pr" data-pr="${it.id}">${yen(effPrice(it))}</span>`;
 }
 function itemHTML(it){
  if(view!=="all"){
@@ -406,6 +419,8 @@ function build(){
   :"";
  {const al=view==="all";$("#s-basic").hidden=!al;const nb=document.querySelector('nav a[href="#s-basic"]');if(nb)nb.hidden=!al}
  $("#s-cloak").hidden=!(view==="f"||view==="all");
+ $("#s-price").hidden=view!=="all";
+ $("#priceBox").innerHTML=view==="all"?`<div class="g4"><div><label>チャージ</label><input class="yen" inputmode="numeric" data-k="m:price.charge" placeholder="600"></div>${ITEMS.map(it=>`<div><label>${esc(it.name)}</label><input class="yen" inputmode="numeric" data-k="m:price.items.${it.id}" placeholder="${it.price}"></div>`).join("")}</div><p class="hint">空欄はいつもの料金です（薄い数字）。0円の日は「0」と入れてください。</p>`:"";
  $("#s-drink").hidden=$("#s-extra").hidden=view==="c";
  $("#notesBox").innerHTML=!view?`<p class="hint" style="margin:0">担当を選ぶと入力できます。</p>`:(view==="all"?[["c","チャージ"],...BARS]:[[view]]).map(([b,l])=>`${l?`<label class="mt">${l}</label>`:""}<textarea data-k="m:notes.${b}" aria-label="その他連絡${l?"（"+l+"）":""}"></textarea>`).join("");
  {const g2=view==="f"||view==="all";$("#s-goods").hidden=!g2;const na=document.querySelector('nav a[href="#s-goods"]');if(na)na.hidden=!g2}
@@ -478,6 +493,10 @@ function calc(){
   const cv=document.querySelector(`[data-cv="${it.id}.${b}"]`);if(cv){const c=gp(S[b],`items.${it.id}.carried`);cv.textContent=c?`仕込は前回（${String(c).slice(4,6)}/${String(c).slice(6,8)}${c.length>8?" "+({p1:"1部",p2:"2部",day:"昼公演",night:"夜公演",late:"深夜"}[c.split("_")[1]]||""):""}）の残から`:""}}
  document.querySelectorAll("[data-closeadd][data-bar1]").forEach(x=>{if(!x.dataset.sure)x.textContent=hasAdd(x.dataset.closeadd,[x.dataset.bar1])?"取消して閉じる":"閉じる"});
  $("#barInfo").innerHTML=view==="c"?"担当<b>チャージ</b>":vb?`担当<b>${esc(vb[1])}</b>`:view==="all"?"全体を表示中":"担当を選んでください";
+ {const G=S.m.guest||{},gc=sumExpr(G.general),ge=sumExpr(G.epayN),gw=sumExpr(G.white),gb=sumExpr(G.black),cp=chargePrice(),st=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v};
+  st("pcGen",gc+ge);st("pcWhite",gw);st("pcTotal",gc+ge+gw+gb);
+  st("chargeInfo",`チャージ ${yen(cp)}／人　電子決済のチャージ ${yen(ge*cp)}（${ge}人）`);
+  document.querySelectorAll("[data-pr]").forEach(e=>{const it=ITEMS.find(x=>x.id===e.dataset.pr);if(it)e.textContent=yen(effPrice(it))})}
  if(!isOwner)return;
  const T=totals();
  for(const r of T.rows){
@@ -485,7 +504,7 @@ function calc(){
   for(const k of ["cs","pcs"]){const el=document.querySelector(`[data-rt="${r.it.id}.${k}"]`);if(el)el.textContent=r.stock["rem."+k]??""}
   const e=document.querySelector(`[data-s="${r.it.id}"]`);if(e)e.innerHTML=`販売 <b>${r.sold}</b> ／ <b>${yen(r.amount)}</b>`;
  }
- const et=num(S.m.epay?.total),ec=num(S.m.epay?.charge),ed=num(S.m.epay?.drink);
+ const et=num(S.m.epay?.total),ec=sumExpr(S.m.guest?.epayN)*chargePrice(),ed=num(S.m.epay?.drink);
  $("#epayCheck").textContent=et?(et===ec+ed?"✓ チャージ＋ドリンク＝明細総合計":`チャージ＋ドリンク＝${yen(ec+ed)}（明細総合計と ${yen(et-ec-ed)} 差）`):"";
  $("#summary").innerHTML=T.rows.map(r=>`<div class="kv"><span>${esc(r.it.name||"（名称なし）")} <span class="num" style="color:var(--mute)">外${r.per.o.sold}・中${r.per.i.sold}・2F${r.per.f.sold}${r.it.tkt?" ／ 引換"+r.tkt:""}</span></span><b class="yen">${yen(r.amount)}</b></div>`).join("")
   +`<div class="kv"><span>外BAR売上</span><b class="yen">${yen(T.fo)}</b></div><div class="kv"><span>中BAR売上</span><b class="yen">${yen(T.fi)}</b></div><div class="kv"><span>1F売上（外＋中）</span><b class="yen">${yen(T.f1)}</b></div><div class="kv"><span>2F売上</span><b class="yen">${yen(T.f2)}</b></div><div class="kv big"><span>ドリンク売上 TOTAL</span><b class="yen">${yen(T.sales)}</b></div><div class="kv"><span>グッズ売上</span><b class="yen">${yen(T.goods)}</b></div><div class="kv"><span>クローク売上</span><b class="yen">${yen(T.cloak)}</b></div>`;
@@ -502,7 +521,7 @@ function csv(){
   const memo=r.it.stock&&(r.stock["add.cs"]||r.stock["add.pcs"])?(addOk?`${addN}追加`:`入数未設定（補充${r.stock["add.cs"]}C/S+${r.stock["add.pcs"]}）`):"";
   L.push([r.it.map||r.it.name,r.it.stock?pc(r.stock["prep.cs"]+r.stock["add.cs"],r.stock["prep.pcs"]+r.stock["add.pcs"]):"",r.it.stock?pc(r.stock["rem.cs"],r.stock["rem.pcs"]):"",r.tkt,memo].map(q).join(","))});
  const G=S.m.guest||{};
- L.push("",["一般",num(G.general)].join(","),["ゲスト白",num(G.white)].join(","),["ゲスト黒",num(G.black)].join(","),["付帯(J43)",num(G.futai)].join(","),["再入場(J42)",num(G.reentry)].join(","),"",["クローク現金(個)",sumExpr(S.m.cloak?.cash)].join(","),["クローク電子(個)",sumExpr(S.m.cloak?.epay)].join(","),["グッズ合計",T.goods].join(","));
+ L.push("",["チャージ単価(I39〜I43)",chargePrice()].join(","),["一般・現金(J39)",sumExpr(G.general)].join(","),["ゲスト(J40)",sumExpr(G.white)].join(","),["一般・電子(J41)",sumExpr(G.epayN)].join(","),["再入場(J42)",sumExpr(G.reentry)].join(","),["付帯(J43)",sumExpr(G.futai)].join(","),"",["入場人数 一般(現金+電子)",sumExpr(G.general)+sumExpr(G.epayN)].join(","),["ゲスト白",sumExpr(G.white)].join(","),["ゲスト黒",sumExpr(G.black)].join(","),"",["クローク現金(個)",sumExpr(S.m.cloak?.cash)].join(","),["クローク電子(個)",sumExpr(S.m.cloak?.epay)].join(","),["グッズ合計",T.goods].join(","));
  return L.join("\n");
 }
 function show(t,body){$("#dlgT").textContent=t;$("#dlgB").innerHTML="";const p=document.createElement("pre");p.textContent=body;$("#dlgB").append(p);$("#dlgCopy").hidden=false;$("#dlg").showModal()}
