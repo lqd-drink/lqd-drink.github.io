@@ -215,7 +215,7 @@ body.test header{border-bottom:3px solid #ff9f1c}
  <section id="s-door"><h2>精算</h2><div class="pad">
   <div id="cashBox"></div>
   <div class="mt" id="epTotalBox"><label>電子決済 TOTAL（明細総合計） ¥</label><input inputmode="numeric" class="yen" data-k="m:epay.total"></div>
-  <div class="mt"><label>電子決済 ドリンク ¥</label><input inputmode="numeric" class="yen" data-k="m:epay.drink"></div>
+  <div class="mt" id="epDrinkBox"><label>電子決済 ドリンク ¥</label><input inputmode="numeric" class="yen" data-k="m:epay.drink"></div>
   <p class="hint" id="epayCheck"></p>
  </div></section>
 
@@ -423,11 +423,11 @@ function build(){
  $("#s-cloak").hidden=!(view==="f"||view==="all");
  $("#s-price").hidden=view!=="all";
  $("#s-price").innerHTML=view!=="all"?"":!priceOpen?`<div class="pad"><button type="button" class="sm" data-price="open" style="width:100%">基本料金変更${priceChanged()?"（変更あり）":""}</button></div>`:`<h2>この公演の料金</h2><div class="pad"><div class="g4"><div><label>チャージ</label><input class="yen" inputmode="numeric" data-k="m:price.charge" placeholder="600"></div>${ITEMS.map(it=>`<div><label>${esc(it.name)}</label><input class="yen" inputmode="numeric" data-k="m:price.items.${it.id}" placeholder="${it.price}"></div>`).join("")}</div><p class="hint">空欄はいつもの料金です（薄い数字）。0円の日は「0」と入れてください。</p><button type="button" class="sm mt" data-price="close" style="width:100%">閉じる</button></div>`;
- $("#epTotalBox").hidden=view!=="all";
+ $("#epTotalBox").hidden=$("#epDrinkBox").hidden=view!=="all";
  {const D4=[["c","チャージ"],["o","外BAR"],["i","中BAR"],["f","2FBAR"]],inp=(d,k)=>`<input class="yen" inputmode="numeric" data-k="m:cashBy.${d}.${k}">`;
   $("#cashBox").innerHTML=!view?"":view==="all"?`<table class="t"><tr><th></th><th>開始金額 ¥</th><th>現金終了金額 ¥</th></tr>${D4.map(([d,l])=>`<tr><td class="lb">${l}</td><td>${inp(d,"start")}</td><td>${inp(d,"end")}</td></tr>`).join("")}<tr class="sep"><td class="lb">合計</td><td class="tot yen" id="cashStartT"></td><td class="tot yen" id="cashEndT"></td></tr></table>`:`<div class="g2"><div><label>開始金額 ¥</label>${inp(view,"start")}</div><div><label>現金終了金額 ¥</label>${inp(view,"end")}</div></div>`}
  $("#s-drink").hidden=$("#s-extra").hidden=view==="c";
- $("#notesBox").innerHTML=!view?`<p class="hint" style="margin:0">担当を選ぶと入力できます。</p>`:(view==="all"?[["c","チャージ"],...BARS]:[[view]]).map(([b,l])=>`${l?`<label class="mt">${l}</label>`:""}<textarea data-k="m:notes.${b}" aria-label="その他連絡${l?"（"+l+"）":""}"></textarea>`).join("");
+ $("#notesBox").innerHTML=!view?`<p class="hint" style="margin:0">担当を選ぶと入力できます。</p>`:(view==="all"?[["a","全体"],["c","チャージ"],...BARS]:[[view]]).map(([b,l])=>`${l?`<label class="mt">${l}</label>`:""}<textarea data-k="m:notes.${b}" aria-label="その他連絡${l?"（"+l+"）":""}"></textarea>`).join("");
  {const g2=view==="f"||view==="all";$("#s-goods").hidden=!g2;const na=document.querySelector('nav a[href="#s-goods"]');if(na)na.hidden=!g2}
  $("#signerTop").innerHTML=vb?`<input data-k="${view}:signer" placeholder="記入者サイン" aria-label="記入者サイン（${vb[1]}）">`:view==="c"?`<input data-k="m:signerCharge" placeholder="記入者サイン" aria-label="記入者サイン（チャージ）">`:view==="all"?`<input data-k="m:signerAll" placeholder="記入者サイン" aria-label="記入者サイン（全体）">`:"";
  $("#staff").innerHTML=STAFF.map(([r,l])=>`<div class="staff"><b>${l}</b><div class="names">${Array.from({length:staffN(r)},(_,i)=>`<input data-k="m:staff.${r}.${i}" placeholder="名前" aria-label="${l}${i+1}">`).join("")}<button type="button" class="plus" data-addstaff="${r}" aria-label="${l}を追加">＋</button></div></div>`).join("");
