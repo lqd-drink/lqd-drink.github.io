@@ -75,6 +75,9 @@ button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
 .sm{min-height:36px;padding:4px 10px;font-size:13px;border-color:var(--line)}
 .goods{border-top:1px solid var(--line);padding:10px 12px}
 .goods .gname{font-size:14px;color:var(--mute);margin-top:4px;min-height:1.4em}
+.goods.sale{background:#ffe8ef}.goods input[readonly]{background:#f3f3f3!important;color:#111;border-style:dashed}
+.gsale{display:flex;border:1.5px solid var(--rule);min-height:44px}.gsale button{flex:1;border:0;font-size:14px;font-weight:700;background:#fff;padding:0 4px}.gsale button+button{border-left:1px solid var(--line)}.gsale button[aria-pressed=true]{background:var(--ink);color:#fff}.gsale button[data-v="1"][aria-pressed=true]{background:#c2185b}
+.saleTag{display:inline-block;margin-left:6px;padding:0 6px;background:#c2185b;color:#fff;font-size:11px;font-weight:700;border-radius:3px}
 .goods .foot{display:flex;justify-content:space-between;align-items:center;margin-top:6px;gap:8px}
 .kv{display:grid;grid-template-columns:minmax(0,1fr) auto;border-top:1px solid var(--line);padding:9px 12px;gap:8px;align-items:baseline}
 .kv span{font-size:14px}.kv b{font:700 17px "Inter Tight";white-space:nowrap}.big b{font-size:26px}
@@ -404,15 +407,24 @@ function itemHTML(it){
  return `<div class="item"><div class="ihead">${itemHead(it)}${it.stock&&!showAdd(it.id,BARS.map(x=>x[0]))?`<button type="button" class="sm" data-openadd="${it.id}">＋補充</button>`:it.stock&&!hasAdd(it.id,BARS.map(x=>x[0]))?`<button type="button" class="sm" data-closeadd="${it.id}">補充を閉じる</button>`:""}${it.stock&&isOwner?`<label class="csz">入数<input class="num" inputmode="numeric" data-k="s:caseSize.${it.id}" placeholder="—"></label>`:""}<span class="sum" data-s="${it.id}"></span>${it.free?`<button type="button" class="sm" data-rmx="${it.id}">削除</button>`:""}</div><div class="body"><table class="t"><tr><th></th>${BARS.map(([,l])=>`<th>${l}</th>`).join("")}<th>計</th></tr>${it.stock?PREP.slice(0,showAdd(it.id,BARS.map(x=>x[0]))?4:2).map(([k,l])=>row(k,l)).join("")+[["cs","残 C/S"],["pcs","残 PCS"]].map(([k,l])=>`<tr><td class="lb">${l}</td>${BARS.map(([b])=>`<td class="ro2 num" data-r="${it.id}.${b}.${k}"></td>`).join("")}<td class="tot num" data-rt="${it.id}.${k}"></td></tr>`).join(""):""}${row("sold","販売",it.stock?"sep":"")}${it.tkt?row("tkt","引換"):""}</table></div></div>`;
 }
 function goodsHTML([id,g]){
- const p=findProduct(g.no),sizes=p?.sizes||[];
+ const p=findProduct(g.no),sizes=p?.sizes||[],sale=!!g.sale,fix=!!p&&!sale;
  const sizeCtl=sizes.length?`<select data-k="m:goods.${id}.size"><option value="">—</option>${sizes.map(z=>`<option>${esc(z)}</option>`).join("")}</select>`:`<input data-k="m:goods.${id}.size" placeholder="${p?"なし":""}">`;
- return `<div class="goods" data-gid="${id}" data-pno="${esc(p?.no||"")}"><div class="g4"><div><label>品番</label><input data-k="m:goods.${id}.no" list="plist" autocomplete="off" data-gno="${id}"></div><div style="grid-column:span 3"><label>商品名</label><input data-k="m:goods.${id}.name"></div></div>
- <div class="g4 mt"><div><label>色</label><input data-k="m:goods.${id}.color"></div><div><label>サイズ</label>${sizeCtl}</div><div><label>価格</label><input class="yen" inputmode="numeric" data-k="m:goods.${id}.price"></div><div><label>個数</label><input class="num" inputmode="tel" data-k="m:goods.${id}.qty"></div></div>
- <div class="g4 mt" style="align-items:end"><div><label>支払</label><select data-k="m:goods.${id}.pay"><option value="">—</option><option>現金</option><option>電子</option></select></div><div style="grid-column:span 2;display:flex;justify-content:flex-end;align-items:center;min-height:44px"><span class="yen" data-g="${id}"></span></div><div style="display:flex;justify-content:flex-end;align-items:center;min-height:44px"><button type="button" class="sm" data-rmg="${id}">削除</button></div></div></div>`;
+ return `<div class="goods${sale?" sale":""}" data-gid="${id}" data-pno="${esc(p?.no||"")}"><div class="g4"><div><label>品番</label><input data-k="m:goods.${id}.no" list="plist" autocomplete="off" data-gno="${id}"></div><div style="grid-column:span 3"><label>商品名</label><input data-k="m:goods.${id}.name"></div></div>
+ <div class="g4 mt"><div><label>色</label><input data-k="m:goods.${id}.color"></div><div><label>サイズ</label>${sizeCtl}</div><div><label>価格${sale?`<span class="saleTag">社販</span>`:""}</label><input class="yen" inputmode="numeric" data-k="m:goods.${id}.price"${fix?` readonly aria-readonly="true" title="価格を変えるときは「社販」を選んでください"`:""}></div><div><label>個数</label><input class="num" inputmode="tel" data-k="m:goods.${id}.qty"></div></div>
+ <div class="g4 mt" style="align-items:end"><div><label>支払</label><select data-k="m:goods.${id}.pay"><option value="">—</option><option>現金</option><option>電子</option></select></div><div><label>価格区分</label><div class="gsale" role="group" aria-label="価格区分"><button type="button" data-gsale="${id}" data-v="0" aria-pressed="${!sale}">通常</button><button type="button" data-gsale="${id}" data-v="1" aria-pressed="${sale}">社販</button></div></div><div style="grid-column:span 2;display:flex;justify-content:flex-end;align-items:center;min-height:44px"><span class="yen" data-g="${id}"></span></div></div>
+ <div style="display:flex;justify-content:flex-end;margin-top:8px"><button type="button" class="sm" data-rmg="${id}">削除</button></div></div>`;
 }
-function findProduct(no){no=String(no||"").trim().toLowerCase();return no?products.find(p=>String(p.no).trim().toLowerCase()===no):null}
+function updGoods(gid){   // 品番の欄はそのまま（入力中のキーボードを閉じない）で、残りを描き直す
+ const row=document.querySelector(`.goods[data-gid="${gid}"]`);if(!row||!S.m.goods?.[gid])return;
+ const t=document.createElement("div");t.innerHTML=goodsHTML([gid,S.m.goods[gid]]);const nr=t.firstElementChild;
+ row.className=nr.className;row.dataset.pno=nr.dataset.pno;
+ for(let i=row.children.length-1;i>=1;i--)row.children[i].remove();
+ [...nr.children].slice(1).forEach(c=>row.appendChild(c));fill();
+}
+const pnz=v=>String(v??"").normalize("NFKC").replace(/\s+/g,"").toLowerCase();   // 全角の数字・英字も同じ品番として扱う
+function findProduct(no){no=pnz(no);return no?products.find(p=>pnz(p.no)===no):null}
 
-function structure(){return JSON.stringify([view,isOwner,priceOpen?"o":priceChanged(),allItems().filter(x=>x.stock).map(x=>showAdd(x.id,view==="all"?BARS.map(y=>y[0]):view?[view]:[])),extras().map(x=>x.id),goodsRows().map(g=>g[0]),STAFF.map(([r])=>staffN(r)),products.length])}
+function structure(){return JSON.stringify([view,isOwner,priceOpen?"o":priceChanged(),allItems().filter(x=>x.stock).map(x=>showAdd(x.id,view==="all"?BARS.map(y=>y[0]):view?[view]:[])),extras().map(x=>x.id),goodsRows().map(g=>g[0]+(g[1].sale?"s":"")),STAFF.map(([r])=>staffN(r)),products.length])}
 function build(){
  $("#barSeg").innerHTML=[["c","チャージ"]].concat(BARS,[["all","全体"]]).map(([b,l])=>`<button type="button" data-bar="${b}" aria-pressed="${view===b}">${l}</button>`).join("");
  document.querySelectorAll(".ownerOnly").forEach(e=>e.hidden=!isOwner);
@@ -585,10 +597,12 @@ function load(){
 document.addEventListener("input",e=>{
  const k=e.target.dataset?.k;if(!k)return;ensureSign(k);write(k,e.target.value);if(/:signer(All|Charge)?$/.test(k)){if(e.target.closest("#signerTop")){mySign=e.target.value;try{localStorage.setItem("drinkform_sign",mySign)}catch(x){}}gate()}
  const gid=e.target.dataset.gno;
- if(gid){const p=findProduct(e.target.value);const row=document.querySelector(`.goods[data-gid="${gid}"]`);
-  if(p){write(`m:goods.${gid}.name`,String(p.name||"").replace(/\s*Designed by .*$/,""));if(p.price)write(`m:goods.${gid}.price`,String(p.price));
-   write(`m:goods.${gid}.color`,(p.colors||[]).length===1?p.colors[0]:"");const sz=gp(S.m,`goods.${gid}.size`);if(sz&&!(p.sizes||[]).includes(sz))write(`m:goods.${gid}.size`,"")}
-  if(row&&row.dataset.pno!==(p?String(p.no):"")){const pos=e.target.selectionStart;row.outerHTML=goodsHTML([gid,S.m.goods[gid]]);fill();const ni=document.querySelector(`[data-gno="${gid}"]`);if(ni){ni.focus();try{ni.setSelectionRange(pos,pos)}catch(x){}}}}
+ if(gid){const p=findProduct(e.target.value),row=document.querySelector(`.goods[data-gid="${gid}"]`),was=row?row.dataset.pno:"",now=p?String(p.no):"",sale=!!gp(S.m,`goods.${gid}.sale`);
+  if(now!==was){
+   if(p){write(`m:goods.${gid}.name`,String(p.name||"").replace(/\s*Designed by .*$/,""));if(!sale)write(`m:goods.${gid}.price`,p.price?String(p.price):"");
+    write(`m:goods.${gid}.color`,(p.colors||[]).length===1?p.colors[0]:"");const sz=gp(S.m,`goods.${gid}.size`);if(sz&&!(p.sizes||[]).includes(sz))write(`m:goods.${gid}.size`,"")}
+   else{["name","color","size"].forEach(f=>write(`m:goods.${gid}.${f}`,""));if(!sale)write(`m:goods.${gid}.price`,"")}   // 前の商品の名前や値段を残さない
+   updGoods(gid)}}
  calc();
 });
 document.addEventListener("change",e=>{if(e.target.tagName==="SELECT"&&e.target.dataset.k){ensureSign(e.target.dataset.k);write(e.target.dataset.k,e.target.value);calc()}});
@@ -605,6 +619,9 @@ document.addEventListener("click",async e=>{
  else if(ds.price){priceOpen=ds.price==="open";build()}
  else if(ds.addstaff){write(`m:staffN.${ds.addstaff}`,staffN(ds.addstaff)+1);build()}
  else if(ds.rmx){if(t.dataset.sure){write(`m:extra.${ds.rmx}`,null);build()}else{t.dataset.sure=1;t.textContent="本当に削除"}}
+ else if(ds.gsale){const gid=ds.gsale,on=ds.v==="1",g=S.m.goods?.[gid];if(!g||!!g.sale===on)return;ensureSign(`m:goods.${gid}.sale`);if(!isOwner&&S.m?.locked)return;
+  write(`m:goods.${gid}.sale`,on?true:null);if(!on){const p=findProduct(g.no);if(p)write(`m:goods.${gid}.price`,p.price?String(p.price):"")}
+  updGoods(gid);calc();if(on)document.querySelector(`.goods[data-gid="${gid}"] [data-k$=".price"]`)?.focus()}
  else if(ds.rmg){if(t.dataset.sure){write(`m:goods.${ds.rmg}`,null);build()}else{t.dataset.sure=1;t.textContent="本当に削除"}}
  else if(ds.rmp&&db){try{await db.doc("products/"+ds.rmp).delete()}catch(x){}}
 });
