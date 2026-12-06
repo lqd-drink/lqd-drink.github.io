@@ -161,6 +161,9 @@ nav a{border-radius:99px!important}
 #s-sum{background:#f9fcf2}#s-sum>h2{background:#f0f7e2!important}
 .goods input,.goods select,.goods textarea{padding-left:6px;padding-right:6px}.goods textarea.gname2{min-height:44px;height:44px;resize:none;overflow:hidden;line-height:1.45;display:block}
 .goods .miss{outline:2px solid #d32f2f!important;outline-offset:-1px}.goods .misstxt{color:#d32f2f;font-size:13px;margin-top:6px}
+#saveNow.done{background:#8a8a8a!important;border-color:#8a8a8a!important;color:#fff!important;opacity:1}
+.dstat{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;padding:10px 16px;border-bottom:1px solid var(--line);font-size:14px}.dstat .ok{color:#0a7a3a;font-weight:700}.dstat .wip{color:#b3261e;font-weight:700}.dstat .no{color:#999}
+.kv.warn span{color:#b3261e;font-weight:700}
 #s-entry .amt{font-size:13px;color:#555;text-align:right;min-height:1.3em;margin-top:2px}#s-entry.off .ro{background:#f1f1f1;color:#555;border:1px solid var(--line)}.goods input[list]::-webkit-calendar-picker-indicator{display:none!important}
 .goods [data-g]{font-family:"Lato","Noto Sans JP",sans-serif;font-size:24px;font-weight:400;color:#111;white-space:nowrap}.goods [data-g]::before{content:"合計";font-size:12px;font-weight:400;color:#888;letter-spacing:.04em;margin-right:14px}
 .item.flash{background:#fff3c4;transition:background .3s}
@@ -247,7 +250,7 @@ body.test header{border-bottom:3px solid #ff9f1c}
    <button type="button" class="pri mt" id="bulkAdd">登録</button><p class="hint" id="bulkMsg"></p></div></section>
 </main>
 <div id="logoutBox"><button type="button" id="logout" class="sm">ログアウト</button></div>
-<div class="bar"><div class="t1" id="barInfo">担当を選んでください</div><button type="button" class="pri" id="saveNow">保存</button></div>
+<div class="bar"><div class="t1" id="barInfo">担当を選んでください</div><button type="button" class="pri" id="saveNow">入力完了</button></div>
 
 <dialog id="dlg"><h2 style="margin:0;padding:12px;background:var(--cell);font-size:15px" id="dlgT"></h2><div class="pad" id="dlgB"></div><div style="padding:10px 12px;display:flex;gap:8px;justify-content:flex-end;border-top:1px solid var(--line)"><button type="button" id="dlgCopy">コピー</button><button type="button" id="dlgClose" class="pri">閉じる</button></div></dialog>
 
@@ -353,7 +356,8 @@ const isSet=v=>v!==undefined&&v!==null&&String(v).trim()!=="";
 const effPrice=it=>it.free?it.price:(isSet(gp(S.m,"price.items."+it.id))?num(gp(S.m,"price.items."+it.id)):it.price);   // この公演だけの単価
 let priceOpen=false;
 const priceChanged=()=>isSet(gp(S.m,"price.charge"))||ITEMS.some(it=>isSet(gp(S.m,"price.items."+it.id)));
-const epDrink=()=>{const et=num(S.m.epay?.total),ch=sumExpr(S.m.guest?.epayN)*chargePrice(),gd=goodsRows().filter(([,g])=>g.pay==="電子").reduce((a,[,g])=>a+num(g.price)*sumExpr(g.qty),0),ck=sumExpr(S.m.cloak?.epay)*700;return{has:isSet(S.m.epay?.total),et,ch,gd,ck,dr:et-ch-gd-ck}};   // 電子決済ドリンク＝TOTAL−入場−グッズ−クローク
+const goodsOK=()=>{const x=new Set(goodsMissing().map(r=>r.id));return goodsRows().filter(([id])=>!x.has(id))};   // 入力途中の商品は集計に入れない
+const epDrink=()=>{const et=num(S.m.epay?.total),ch=sumExpr(S.m.guest?.epayN)*chargePrice(),gd=goodsOK().filter(([,g])=>g.pay==="電子").reduce((a,[,g])=>a+num(g.price)*sumExpr(g.qty),0),ck=sumExpr(S.m.cloak?.epay)*700;return{has:isSet(S.m.epay?.total),et,ch,gd,ck,dr:et-ch-gd-ck}};   // 電子決済ドリンク＝TOTAL−入場−グッズ−クローク
 const chargePrice=()=>isSet(gp(S.m,"price.charge"))?num(gp(S.m,"price.charge")):600;
 const allItems=()=>ITEMS.map(it=>({...it,price:effPrice(it)})).concat(extras());
 const goodsRows=()=>Object.entries(S.m.goods||{}).filter(([,g])=>g).sort((a,b)=>(a[1].order||0)-(b[1].order||0));
@@ -434,10 +438,30 @@ function markGoods(){if(!goodsChecked)return;const L=goodsMissing();
  document.querySelectorAll(".goods .miss").forEach(e=>e.classList.remove("miss"));document.querySelectorAll("[data-gmiss]").forEach(e=>e.hidden=true);
  L.forEach(({id,m})=>{m.forEach(([f])=>document.querySelector(`[data-k="m:goods.${id}.${f}"]`)?.classList.add("miss"));const t=document.querySelector(`[data-gmiss="${id}"]`);if(t){t.hidden=false;t.textContent="未入力："+m.map(x=>x[1]).join("・")}});
  return L}
-function checkGoods(){   // 保存の前に確認。足りなければ知らせて保存しない
+function checkGoods(act){   // 入力完了・ログアウト・切り替えの前に確認。足りなければ知らせて止める
  if(view!=="f"&&view!=="all")return true;goodsChecked=true;const L=markGoods();if(!L.length){goodsChecked=false;return true}
- alert("グッズの入力が足りないので保存できません。\n\n"+L.map(({g,m})=>"・"+[g.no,String(g.name||"").slice(0,20)].filter(Boolean).join(" ")+"："+m.map(x=>x[1]).join("・")).join("\n")+"\n\n赤い枠の欄を入れてから、もう一度「保存」を押してください。");
+ alert("グッズの入力が足りないので"+(act||"入力完了にできません")+"。\n\n"+L.map(({g,m})=>"・"+[g.no,String(g.name||"").slice(0,20)].filter(Boolean).join(" ")+"："+m.map(x=>x[1]).join("・")).join("\n")+"\n\n赤い枠の欄を入れてください（使わない商品は「削除」を押してください）。");
  document.querySelector(".goods .miss")?.scrollIntoView({behavior:"smooth",block:"center"});return false}
+const DONE_L=[["c","チャージ"],["o","外BAR"],["i","中BAR"],["f","2FBAR"],["all","全体"]];
+const signKey=v=>v==="all"?"m:signerAll":v==="c"?"m:signerCharge":v+":signer";
+const doneOf=v=>{const d=v&&gp(S.m,"done."+v);return d&&d.at?d:null};
+const hm2=t=>new Date(t).toLocaleTimeString("ja-JP",{hour:"2-digit",minute:"2-digit"});
+function stateOf(v){const d=doneOf(v);if(d)return{st:"ok",tx:`完了（${d.by||"—"} ${hm2(d.at)}）`};const n=String(getV(signKey(v))||"").trim();return n?{st:"wip",tx:`入力中（${n}）`}:{st:"no",tx:"未入力"}}
+function renderDone(){const b=$("#saveNow");if(!b)return;const d=doneOf(view);b.textContent=d?"入力完了済み":"入力完了";b.classList.toggle("done",!!d);if(d)b.disabled=true}
+async function finish(){   // 入力完了：足りない欄を確認してから、記入者と時刻を記録
+ if(!view||doneOf(view))return;if(!checkGoods())return;document.activeElement?.blur?.();
+ const by=String(getV(signKey(view))||mySign||"").trim();ensureSign(`m:done.${view}`);
+ write(`m:done.${view}`,{by,at:Date.now()});await flushAll();renderDone();status("入力完了を記録しました","ok")}
+let guardT=0;
+function editGuard(t){   // 完了済みの担当が直そうとしたら確認。直すなら「入力中」に戻す
+ if(!view||!doneOf(view)||!t||t.closest("header,nav,.bar,#logoutBox,dialog"))return true;
+ if(!(t.closest("main [data-k]")||t.closest("main button")))return true;
+ if(Date.now()-guardT<800)return false;
+ if(!confirm("入力完了済みです。直しますか？\n（直したあと、もう一度「入力完了」を押してください）")){guardT=Date.now();return false}
+ write(`m:done.${view}`,null);flush("m");renderDone();gate();return true}
+document.addEventListener("focusin",e=>{if(!editGuard(e.target))e.target.blur()},true);
+document.addEventListener("beforeinput",e=>{if(!editGuard(e.target)){e.preventDefault();e.target.blur()}},true);
+document.addEventListener("click",e=>{const b=e.target.closest("main button");if(b&&!editGuard(b)){e.stopImmediatePropagation();e.preventDefault()}},true);
 const pnz=v=>String(v??"").normalize("NFKC").replace(/\s+/g,"").toLowerCase();   // 全角の数字・英字も同じ品番として扱う
 function findProduct(no){no=pnz(no);return no?products.find(p=>pnz(p.no)===no):null}
 
@@ -475,7 +499,7 @@ function gate(){
  const sign=(["o","i","f"].includes(view)&&!String(mySign).trim())||(view==="all"&&!isOwner&&!String(mySign).trim())||(view==="c"&&!String(mySign).trim());
  const nov=!view,need=mine||nov||sign;
  const mn=document.querySelector("main");mn.inert=need;mn.classList.toggle("locked",need);
- $("#saveNow").disabled=need;
+ $("#saveNow").disabled=need;renderDone();
  const msg=mine?"ロックされています":nov?"上の「外BAR／中BAR／2FBAR／全体」から担当を選ぶと入力できます":sign?"記入者サインを入れると入力できます":lk?(S.m?.reflectedAt?"Excel反映済み（"+new Date(S.m.reflectedAt).toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})+"）・ロック中":"ロック中：スタッフは修正できません"):"";
  const g=$("#signGate");g.textContent=msg;g.hidden=!msg;
  document.querySelectorAll("#signerTop input,#title").forEach(i=>i.disabled=mine||nov);
@@ -513,7 +537,7 @@ function totals(){
   const a1=(per.o.sold+per.i.sold)*it.price,a2=per.f.sold*it.price;
   sales+=sold*it.price;f1+=a1;f2+=a2;fo+=per.o.sold*it.price;fi+=per.i.sold*it.price;rows.push({it,per,sold,tkt,stock,amount:sold*it.price,a1,a2});
  }
- const goods=goodsRows().reduce((a,[,g])=>a+num(g.price)*sumExpr(g.qty),0);
+ const goods=goodsOK().reduce((a,[,g])=>a+num(g.price)*sumExpr(g.qty),0);
  return{rows,sales,f1,f2,fo,fi,goods,cloak:(sumExpr(S.m.cloak?.cash)+sumExpr(S.m.cloak?.epay))*700};
 }
 function calc(){
@@ -542,8 +566,8 @@ function calc(){
   for(const k of ["cs","pcs"]){const el=document.querySelector(`[data-rt="${r.it.id}.${k}"]`);if(el)el.textContent=r.stock["rem."+k]??""}
   const e=document.querySelector(`[data-s="${r.it.id}"]`);if(e)e.innerHTML=`販売 <b>${r.sold}</b> ／ <b>${yen(r.amount)}</b>`;
  }
- $("#summary").innerHTML=T.rows.map(r=>`<div class="kv"><span>${esc(r.it.name||"（名称なし）")} <span class="num" style="color:var(--mute)">外${r.per.o.sold}・中${r.per.i.sold}・2F${r.per.f.sold}${r.it.tkt?" ／ 引換"+r.tkt:""}</span></span><b class="yen">${yen(r.amount)}</b></div>`).join("")
-  +`<div class="kv"><span>外BAR売上</span><b class="yen">${yen(T.fo)}</b></div><div class="kv"><span>中BAR売上</span><b class="yen">${yen(T.fi)}</b></div><div class="kv"><span>1F売上（外＋中）</span><b class="yen">${yen(T.f1)}</b></div><div class="kv"><span>2F売上</span><b class="yen">${yen(T.f2)}</b></div><div class="kv big"><span>ドリンク売上 TOTAL</span><b class="yen">${yen(T.sales)}</b></div><div class="kv"><span>グッズ売上</span><b class="yen">${yen(T.goods)}</b></div><div class="kv"><span>クローク売上</span><b class="yen">${yen(T.cloak)}</b></div>`;
+ {const gm=goodsMissing().length;$("#summary").innerHTML=`<div class="dstat">${DONE_L.map(([v,l])=>{const z=stateOf(v);return`<span>${l}</span><span class="${z.st}">${esc(z.tx)}</span>`}).join("")}</div>`+(gm?`<div class="kv warn"><span>入力途中の商品があります（${gm}件）。グッズ売上に入れていません</span><b></b></div>`:"")+T.rows.map(r=>`<div class="kv"><span>${esc(r.it.name||"（名称なし）")} <span class="num" style="color:var(--mute)">外${r.per.o.sold}・中${r.per.i.sold}・2F${r.per.f.sold}${r.it.tkt?" ／ 引換"+r.tkt:""}</span></span><b class="yen">${yen(r.amount)}</b></div>`).join("")
+  +`<div class="kv"><span>外BAR売上</span><b class="yen">${yen(T.fo)}</b></div><div class="kv"><span>中BAR売上</span><b class="yen">${yen(T.fi)}</b></div><div class="kv"><span>1F売上（外＋中）</span><b class="yen">${yen(T.f1)}</b></div><div class="kv"><span>2F売上</span><b class="yen">${yen(T.f2)}</b></div><div class="kv big"><span>ドリンク売上 TOTAL</span><b class="yen">${yen(T.sales)}</b></div><div class="kv"><span>グッズ売上</span><b class="yen">${yen(T.goods)}</b></div><div class="kv"><span>クローク売上</span><b class="yen">${yen(T.cloak)}</b></div>`}
  if(view==="all")$("#barInfo").innerHTML=`ドリンク売上<b>${yen(T.sales)}</b>`;
 }
 function csv(){
@@ -597,6 +621,7 @@ function carry(){
  if(did)fill();
 }
 function load(){
+ lastDP=[$("#date").value,$("#part").value];goodsChecked=false;
  openAdd.clear();
  unsubs.forEach(u=>u());unsubs=[];key=keyFor();S={m:{},o:{},i:{},f:{},s:S.s||{}};gotMain=false;autoFilled=false;gotBar={};prev=null;loadSched(key);loadPrev(key);
  for(const d of ["m","o","i","f"]){exists[d]=false;pend[d]={};pkeys[d]=new Set()}
@@ -628,7 +653,7 @@ document.addEventListener("change",e=>{if(e.target.tagName==="SELECT"&&e.target.
 document.querySelector("nav").addEventListener("click",e=>{const a=e.target.closest("a[href^='#']");if(!a)return;e.preventDefault();document.querySelector(a.getAttribute("href"))?.scrollIntoView({behavior:"smooth",block:"start"})});
 document.addEventListener("click",async e=>{
  const t=e.target.closest("button");if(!t)return;const ds=t.dataset;
- if(ds.bar){view=ds.bar;openAdd.clear();try{localStorage.setItem("drinkform_bar",view)}catch(x){}build();carry()}
+ if(ds.bar){if(ds.bar!==view&&!checkGoods("担当を切り替えられません"))return;view=ds.bar;openAdd.clear();try{localStorage.setItem("drinkform_bar",view)}catch(x){}build();carry()}
  else if(ds.openadd){openAdd.add(ds.openadd);build();document.querySelector(`[data-k$="items.${ds.openadd}.add.cs"]`)?.focus()}
  else if(ds.closeadd){
   const b=ds.bar1;
@@ -658,11 +683,12 @@ $("#addItem").onclick=()=>{
 $("#newName").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("#newPrice").focus()}});
 $("#addGoods").onclick=()=>{const id="g"+uid();write(`m:goods.${id}`,{order:Date.now()});build();document.querySelector(`[data-gno="${id}"]`)?.focus()};
 addEventListener("resize",()=>fitNames());
-$("#saveNow").onclick=()=>{if(!checkGoods())return;flushAll()};
+$("#saveNow").onclick=()=>finish();
 let lastTouch=Date.now();["pointerdown","keydown"].forEach(ev=>document.addEventListener(ev,()=>{if(GAS.token&&Date.now()-lastTouch>5*60000){lastTouch=Date.now();call("touch",{}).catch(()=>{})}},{passive:true}));   // 操作があればログインの期限を延ばす
 $("#lockBtn").onclick=async()=>{if(!isOwner||!key)return;write("m:locked",!S.m.locked);gate();clearTimeout(tmr.m);await flush("m")};
-$("#logout").onclick=async e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent="もう一度押すとログアウト";setTimeout(()=>{delete b.dataset.sure;b.textContent="ログアウト"},3000);return}b.textContent="ログアウト中…";await flushAll().catch(()=>{});try{["drinkform_tok","drinkform_role","drinkform_bar","drinkform_sign"].forEach(k=>localStorage.removeItem(k))}catch(x){}location.reload()};
-$("#date").onchange=$("#part").onchange=async()=>{await flushAll();load()};
+$("#logout").onclick=async e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent="もう一度押すとログアウト";setTimeout(()=>{delete b.dataset.sure;b.textContent="ログアウト"},3000);return}if(!checkGoods("ログアウトできません"))return;b.textContent="ログアウト中…";await flushAll().catch(()=>{});try{["drinkform_tok","drinkform_role","drinkform_bar","drinkform_sign"].forEach(k=>localStorage.removeItem(k))}catch(x){}location.reload()};
+let lastDP=["",""];
+$("#date").onchange=$("#part").onchange=async()=>{if(!checkGoods("日付・公演を切り替えられません")){$("#date").value=lastDP[0];$("#part").value=lastDP[1];return}await flushAll();load()};
 $("#showCsv").onclick=()=>show("売上管理 反映用（CSV）",csv());
 $("#showJson").onclick=()=>show("入力データ（JSON）",JSON.stringify({date:$("#date").value,part:$("#part").value,main:S.m,bars:{外BAR:S.o,中BAR:S.i,"2FBAR":S.f}},null,1));
 $("#dlgClose").onclick=()=>$("#dlg").close();
@@ -672,7 +698,7 @@ $("#openList").onclick=async()=>{
  if(!db){$("#dlgB").innerHTML='<p class="hint">共有保存が使えません。</p>';return}
  try{const qs=await db.collection(RP).orderBy("date","desc").limit(60).get();const box=document.createElement("div");box.className="list";
   if(qs.empty)box.innerHTML='<p class="hint">まだ保存された日はありません。</p>';
-  qs.docs.forEach(s=>{const v=s.data();const b=document.createElement("button");b.type="button";b.textContent=`${v.date||""}${v.part?" "+v.part:""}　${v.title||""}`;b.onclick=async()=>{$("#dlg").close();await flushAll();$("#date").value=v.date;$("#part").value=v.part||"";load()};box.append(b)});
+  qs.docs.forEach(s=>{const v=s.data();const b=document.createElement("button");b.type="button";b.textContent=`${v.date||""}${v.part?" "+v.part:""}　${v.title||""}`;b.onclick=async()=>{$("#dlg").close();if(!checkGoods("日付・公演を切り替えられません"))return;await flushAll();$("#date").value=v.date;$("#part").value=v.part||"";load()};box.append(b)});
   $("#dlgB").innerHTML="";$("#dlgB").append(box)}catch(x){$("#dlgB").innerHTML='<p class="hint">履歴を読めませんでした。</p>'}
 };
 $("#bulkAdd").onclick=async()=>{
