@@ -75,7 +75,7 @@ button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
 .sm{min-height:36px;padding:4px 10px;font-size:13px;border-color:var(--line)}
 .goods{border-top:1px solid var(--line);padding:10px 12px}
 .goods .gname{font-size:14px;color:var(--mute);margin-top:4px;min-height:1.4em}
-.goods.sale{background:#ffe8ef}.goods input[readonly]{background:#f3f3f3!important;color:#111;border-style:dashed}
+.goods input[readonly]{background:#f3f3f3!important;color:#111;border-style:dashed}
 .gsale{display:flex;gap:6px;align-items:center;min-height:44px}.gsale button{flex:none;min-height:0;font-size:12px;font-weight:400;padding:5px 12px;border:1px solid var(--line);border-radius:99px!important;background:#fff;color:#555}.gsale button[aria-pressed=true]{background:#8a8a8a;border-color:#8a8a8a;color:#fff}
 .saleTag{display:inline-block;margin-left:6px;padding:0 6px;background:#c2185b;color:#fff;font-size:11px;font-weight:700;border-radius:3px}
 .goods .foot{display:flex;justify-content:space-between;align-items:center;margin-top:6px;gap:8px}
@@ -202,7 +202,7 @@ body.test header{border-bottom:3px solid #ff9f1c}
  <section id="s-staff"><h2>スタッフ配置 <small id="staffCount"></small></h2><div class="pad" id="staff"></div></section>
 
  <section id="s-entry"><h2>入場 <small id="entryNote"></small></h2><div class="pad">
-  <label>チャージ（料金ベース）</label>
+  <label id="chargeHead">チャージ（¥600/人）</label>
   <div class="g3">
    <div><label>一般（現金）</label><input inputmode="tel" class="num" data-k="m:guest.general"><div class="amt yen" data-ca="general"></div></div>
    <div><label>ゲスト</label><input inputmode="tel" class="num" data-k="m:guest.white"><div class="amt yen" data-ca="white"></div></div>
@@ -210,7 +210,6 @@ body.test header{border-bottom:3px solid #ff9f1c}
    <div><label>再入場</label><input inputmode="tel" class="num" data-k="m:guest.reentry"><div class="amt yen" data-ca="reentry"></div></div>
    <div><label>付帯</label><input inputmode="tel" class="num" data-k="m:guest.futai"><div class="amt yen" data-ca="futai"></div></div>
   </div>
-  <p class="hint" id="chargeInfo"></p>
   <label class="mt">入場人数</label>
   <div class="g4">
    <div><label>一般</label><div class="ro num" id="pcGen"></div></div>
@@ -557,7 +556,7 @@ function calc(){
    st("epDrinkNote",E.has?`TOTAL ${yen(E.et)} − 入場 ${yen(E.ch)} − グッズ ${yen(E.gd)} − クローク ${yen(E.ck)}`+(E.dr<0?"　マイナスです。入力を確認してください":""):"電子決済 TOTAL を入れると計算します")}
   {const cb=S.m.cashBy||{},sm=k=>["c","o","i","f"].reduce((a,d)=>a+num(cb[d]?.[k]),0);st("cashStartT",yen(sm("start")));st("cashEndT",yen(sm("end")))}
   document.querySelectorAll("[data-ca]").forEach(e=>{const n=sumExpr(G[e.dataset.ca]);e.textContent=n?yen(n*cp):""});
-  {const tn=["general","white","epayN","reentry","futai"].reduce((a,k)=>a+sumExpr(G[k]),0);st("chargeInfo",`チャージ ${yen(cp)}／人　合計 ${yen(tn*cp)}（${tn}人）　うち電子決済 ${yen(ge*cp)}（${ge}人）`)}
+  st("chargeHead",`チャージ（${yen(cp)}/人）`);
   document.querySelectorAll("[data-pr]").forEach(e=>{const it=ITEMS.find(x=>x.id===e.dataset.pr);if(it)e.textContent=yen(effPrice(it))})}
  if(!isOwner)return;
  const T=totals();
