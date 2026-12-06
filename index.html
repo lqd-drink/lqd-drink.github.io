@@ -182,7 +182,7 @@ body.test header{border-bottom:3px solid #ff9f1c}
  <div class="who" id="who"></div>
  <p id="signGate" hidden>記入者サインを入れると入力できます</p>
  <div id="lockRow" class="ownerOnly" hidden style="margin-top:8px"><button type="button" id="lockBtn" class="sm" style="width:100%"></button></div>
- <nav><a href="#s-basic" hidden>記入者</a><a href="#s-price" hidden>料金</a><a href="#s-staff">スタッフ</a><a href="#s-entry">入場</a><a href="#s-door">精算</a><a href="#s-cloak">クローク</a><a href="#s-drink">ドリンク</a><a href="#s-extra">追加品目</a><a href="#s-goods">グッズ</a><a href="#s-notes">その他連絡</a><a href="#s-sum" class="ownerOnly" hidden>集計</a></nav>
+ <nav><a href="#s-basic" hidden>記入者</a><a href="#s-price" hidden>料金</a><a href="#s-staff">スタッフ</a><a href="#s-entry">入場</a><a href="#s-door">精算</a><a href="#s-cloak">クローク</a><a href="#s-goods">グッズ</a><a href="#s-drink">ドリンク</a><a href="#s-extra">追加品目</a><a href="#s-notes">その他連絡</a><a href="#s-sum" class="ownerOnly" hidden>集計</a></nav>
 </header>
 <main>
  <section id="s-basic" hidden><h2>記入者</h2><div class="pad">
@@ -222,13 +222,13 @@ body.test header{border-bottom:3px solid #ff9f1c}
   <div class="g2"><div><label>現金 個数</label><input inputmode="tel" class="num" data-k="m:cloak.cash"></div><div><label>電子決済 個数</label><input inputmode="tel" class="num" data-k="m:cloak.epay"></div></div>
  </div></section>
 
+ <section id="s-goods"><h2>グッズ売上</h2><div id="goods"></div><button class="add" type="button" id="addGoods">＋ 商品を追加</button><datalist id="plist"></datalist></section>
+
  <section id="s-drink"><h2>ドリンク <small id="drinkSub"></small></h2><div id="drinks"></div>
   <p class="hint" style="padding:10px 12px 12px;margin:0;border-top:1px solid var(--line)">数は「12+8+5」のように足し算でも入れられます。</p></section>
 
  <section id="s-extra"><h2>追加品目 <small>その日だけの品目</small></h2><div id="extras"></div>
   <div class="pad" id="addItemBox" style="border-top:1px solid var(--rule)"><div class="g4" style="align-items:end"><div style="grid-column:span 2"><label for="newName">品目名</label><input id="newName" autocomplete="off" placeholder="例：ブルーハワイ"></div><div><label for="newPrice">単価 ¥</label><input id="newPrice" class="yen" inputmode="numeric"></div><div><button type="button" id="addItem" style="width:100%;min-height:44px;padding:8px 4px">＋ 追加</button></div></div><p class="hint" id="addMsg"></p></div></section>
-
- <section id="s-goods"><h2>グッズ売上</h2><div id="goods"></div><button class="add" type="button" id="addGoods">＋ 商品を追加</button><datalist id="plist"></datalist></section>
 
  <section id="s-notes"><h2>その他連絡</h2><div class="pad" id="notesBox"></div></section>
 
