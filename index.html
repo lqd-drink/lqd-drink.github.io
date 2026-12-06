@@ -164,6 +164,7 @@ nav a{border-radius:99px!important}
 #saveNow.done{background:#8a8a8a!important;border-color:#8a8a8a!important;color:#fff!important;opacity:1}
 .dstat{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;padding:10px 16px;border-bottom:1px solid var(--line);font-size:14px}.dstat .ok{color:#0a7a3a;font-weight:700}.dstat .wip{color:#b3261e;font-weight:700}.dstat .no{color:#999}
 .kv.warn span{color:#b3261e;font-weight:700}
+.clr{margin-left:auto;flex:none;align-self:center;min-height:0!important;font-size:12px!important;font-weight:400!important;padding:3px 12px!important;border:1px solid var(--line)!important;border-radius:99px!important;background:#fff!important;color:#555!important}
 #s-entry .amt{font-size:13px;color:#555;text-align:right;min-height:1.3em;margin-top:2px}#s-entry.off .ro{background:#f1f1f1;color:#555;border:1px solid var(--line)}.goods input[list]::-webkit-calendar-picker-indicator{display:none!important}
 .goods [data-g]{font-family:"Lato","Noto Sans JP",sans-serif;font-size:24px;font-weight:400;color:#111;white-space:nowrap}.goods [data-g]::before{content:"合計";font-size:12px;font-weight:400;color:#888;letter-spacing:.04em;margin-right:14px}
 .item.flash{background:#fff3c4;transition:background .3s}
@@ -461,6 +462,31 @@ function editGuard(t){   // 完了済みの担当が直そうとしたら確認�
 document.addEventListener("focusin",e=>{if(!editGuard(e.target))e.target.blur()},true);
 document.addEventListener("beforeinput",e=>{if(!editGuard(e.target)){e.preventDefault();e.target.blur()}},true);
 document.addEventListener("click",e=>{const b=e.target.closest("main button");if(b&&!editGuard(b)){e.stopImmediatePropagation();e.preventDefault()}},true);
+const CLR={"s-staff":"スタッフ配置","s-entry":"入場","s-door":"精算","s-cloak":"クローク","s-goods":"グッズ","s-drink":"ドリンク","s-extra":"追加品目","s-notes":"その他連絡"};
+function ownKey(k,v){   // その担当が打つ欄か（全体のときは全体担当の欄だけ）
+ const i=k.indexOf(":"),d=k.slice(0,i),p=k.slice(i+1);let m;
+ if(["o","i","f"].includes(d))return d===v&&p!=="signer";
+ if(d!=="m")return false;
+ if(/^guest\./.test(p))return v==="c";
+ if((m=p.match(/^cashBy\.(\w+)\./)))return m[1]===v;
+ if((m=p.match(/^notes\.(\w+)$/)))return(m[1]==="a"?"all":m[1])===v;
+ if(/^cloak\./.test(p))return v==="f";
+ if(/^(epay|staff)\./.test(p))return v==="all";
+ return false}
+function clrTargets(id){   // [消す欄のキー, 消すグッズ行]
+ const sec=document.getElementById(id);if(!sec||!view)return[[],[]];
+ let ks=[...sec.querySelectorAll("[data-k]")].map(e=>e.dataset.k);
+ if(id==="s-drink"&&view!=="all")ks=ITEMS.map(it=>`${view}:items.${it.id}`);
+ if(id==="s-extra"&&view!=="all")ks=extras().map(it=>`${view}:items.${it.id}`);
+ ks=[...new Set(ks)].filter(k=>ownKey(k,view));
+ return[ks,id==="s-goods"&&view==="f"?goodsRows():[]]}
+function showClr(){for(const id in CLR){const b=document.querySelector(`[data-clr="${id}"]`);if(!b)continue;const[ks,gr]=clrTargets(id);b.hidden=!ks.length&&!gr.length}}
+function doClr(id){
+ const[ks,gr]=clrTargets(id),has=ks.filter(k=>{const v=getV(k);return v&&typeof v==="object"?Object.keys(v).length:isSet(v)});
+ if(!has.length&&!gr.length){status("消すものがありません");return}
+ if(!confirm(`${CLR[id]}欄の入力を消します。よいですか？`))return;
+ ensureSign(has[0]||"m:goods");has.forEach(k=>write(k,null));gr.forEach(([g])=>write(`m:goods.${g}`,null));build();status("消しました")}
+for(const id in CLR){const h=document.querySelector(`#${id}>h2`);if(h&&!h.querySelector(".clr"))h.insertAdjacentHTML("beforeend",`<button type="button" class="clr" data-clr="${id}">クリア</button>`)}
 const pnz=v=>String(v??"").normalize("NFKC").replace(/\s+/g,"").toLowerCase();   // 全角の数字・英字も同じ品番として扱う
 function findProduct(no){no=pnz(no);return no?products.find(p=>pnz(p.no)===no):null}
 
@@ -498,7 +524,7 @@ function gate(){
  const sign=(["o","i","f"].includes(view)&&!String(mySign).trim())||(view==="all"&&!isOwner&&!String(mySign).trim())||(view==="c"&&!String(mySign).trim());
  const nov=!view,need=mine||nov||sign;
  const mn=document.querySelector("main");mn.inert=need;mn.classList.toggle("locked",need);
- $("#saveNow").disabled=need;renderDone();
+ $("#saveNow").disabled=need;renderDone();showClr();
  const msg=mine?"ロックされています":nov?"上の「外BAR／中BAR／2FBAR／全体」から担当を選ぶと入力できます":sign?"記入者サインを入れると入力できます":lk?(S.m?.reflectedAt?"Excel反映済み（"+new Date(S.m.reflectedAt).toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})+"）・ロック中":"ロック中：スタッフは修正できません"):"";
  const g=$("#signGate");g.textContent=msg;g.hidden=!msg;
  document.querySelectorAll("#signerTop input,#title").forEach(i=>i.disabled=mine||nov);
@@ -662,6 +688,7 @@ document.addEventListener("click",async e=>{
  else if(ds.price){priceOpen=ds.price==="open";build()}
  else if(ds.addstaff){write(`m:staffN.${ds.addstaff}`,staffN(ds.addstaff)+1);build()}
  else if(ds.rmx){if(t.dataset.sure){write(`m:extra.${ds.rmx}`,null);build()}else{t.dataset.sure=1;t.textContent="本当に削除"}}
+ else if(ds.clr){doClr(ds.clr)}
  else if(ds.gsale){const gid=ds.gsale,on=ds.v==="1",g=S.m.goods?.[gid];if(!g||!!g.sale===on)return;ensureSign(`m:goods.${gid}.sale`);if(!isOwner&&S.m?.locked)return;
   write(`m:goods.${gid}.sale`,on?true:null);if(!on){const p=findProduct(g.no);if(p)write(`m:goods.${gid}.price`,p.price?String(p.price):"")}
   updGoods(gid);calc();if(on)document.querySelector(`.goods[data-gid="${gid}"] [data-k$=".price"]`)?.focus()}
