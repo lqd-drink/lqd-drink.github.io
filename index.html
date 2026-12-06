@@ -654,7 +654,7 @@ build();status("この端末にだけ一時保存","err");
  mySign=(()=>{try{return localStorage.getItem("drinkform_sign")||""}catch(x){return""}})();
  db=GASDB;user={isOwner:async()=>GAS.role==="owner",id:async()=>deviceId(),profiles:async()=>({})};
  myId=deviceId();isOwner=GAS.role==="owner";
- if(isOwner)call("info",{}).then(r=>{const e=$("#pinInfo");if(e&&r&&r.staffPin)e.textContent="今月のスタッフ用暗証番号："+r.staffPin+"（毎月1日12時に自動で変わり、メールで届きます）"}).catch(()=>{});
+ if(isOwner)call("info",{}).then(r=>{const e=$("#pinInfo");if(e&&r&&r.staffPin)e.textContent="今月のスタッフ用暗証番号："+r.staffPin+"（毎月1日の午前4時台に自動で変わり、メールで届きます。前の晩に深夜公演がある日は翌日以降）"}).catch(()=>{});
  scrollTo(0,0);
  if(TESTMODE){$("#testBar").hidden=false;$("#clearTest").hidden=!isOwner;document.body.classList.add("test");document.title+="（テスト）";
   $("#clearTest").onclick=async e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent="本当に全部消す";return}b.textContent="消しています…";try{const r=await call("clearTest",{});b.textContent=r.n+"件消しました"}catch(x){b.textContent="消せませんでした"}delete b.dataset.sure;setTimeout(()=>b.textContent="テストデータを消す",2500);load()}}
