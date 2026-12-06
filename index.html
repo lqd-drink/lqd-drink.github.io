@@ -159,7 +159,9 @@ nav a{border-radius:99px!important}
 #dow{flex:none;width:44px;min-width:44px;height:44px;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-left:0;margin-left:-8px;margin-right:8px;background:#fff;color:#333;font-weight:400}
 .pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border-top:1px solid var(--rule)}.pair .item{border-top:0}.pair .item+.item{border-left:1px solid var(--rule)}.pair .qty{grid-template-columns:minmax(0,1fr)}
 #s-sum{background:#f9fcf2}#s-sum>h2{background:#f0f7e2!important}
-.goods input,.goods select{padding-left:6px;padding-right:6px}.goods input[list]::-webkit-calendar-picker-indicator{display:none!important}
+.goods input,.goods select,.goods textarea{padding-left:6px;padding-right:6px}.goods textarea.gname2{min-height:44px;height:44px;resize:none;overflow:hidden;line-height:1.45;display:block}
+.goods .miss{outline:2px solid #d32f2f!important;outline-offset:-1px}.goods .misstxt{color:#d32f2f;font-size:13px;margin-top:6px}
+#s-entry .amt{font-size:13px;color:#555;text-align:right;min-height:1.3em;margin-top:2px}#s-entry.off .ro{background:#f1f1f1;color:#555;border:1px solid var(--line)}.goods input[list]::-webkit-calendar-picker-indicator{display:none!important}
 .goods [data-g]{font-family:"Lato","Noto Sans JP",sans-serif;font-size:24px;font-weight:400;color:#111;white-space:nowrap}.goods [data-g]::before{content:"合計";font-size:12px;font-weight:400;color:#888;letter-spacing:.04em;margin-right:14px}
 .item.flash{background:#fff3c4;transition:background .3s}
 #pinGate{position:fixed;inset:0;z-index:50;background:#fff;display:flex;align-items:center;justify-content:center;padding:24px}
@@ -199,11 +201,11 @@ body.test header{border-bottom:3px solid #ff9f1c}
  <section id="s-entry"><h2>入場 <small id="entryNote"></small></h2><div class="pad">
   <label>チャージ（料金ベース）</label>
   <div class="g3">
-   <div><label>一般（現金）</label><input inputmode="tel" class="num" data-k="m:guest.general"></div>
-   <div><label>ゲスト</label><input inputmode="tel" class="num" data-k="m:guest.white"></div>
-   <div><label>一般（電子）</label><input inputmode="tel" class="num" data-k="m:guest.epayN"></div>
-   <div><label>再入場</label><input inputmode="tel" class="num" data-k="m:guest.reentry"></div>
-   <div><label>付帯</label><input inputmode="tel" class="num" data-k="m:guest.futai"></div>
+   <div><label>一般（現金）</label><input inputmode="tel" class="num" data-k="m:guest.general"><div class="amt yen" data-ca="general"></div></div>
+   <div><label>ゲスト</label><input inputmode="tel" class="num" data-k="m:guest.white"><div class="amt yen" data-ca="white"></div></div>
+   <div><label>一般（電子）</label><input inputmode="tel" class="num" data-k="m:guest.epayN"><div class="amt yen" data-ca="epayN"></div></div>
+   <div><label>再入場</label><input inputmode="tel" class="num" data-k="m:guest.reentry"><div class="amt yen" data-ca="reentry"></div></div>
+   <div><label>付帯</label><input inputmode="tel" class="num" data-k="m:guest.futai"><div class="amt yen" data-ca="futai"></div></div>
   </div>
   <p class="hint" id="chargeInfo"></p>
   <label class="mt">入場人数</label>
@@ -409,10 +411,10 @@ function itemHTML(it){
 function goodsHTML([id,g]){
  const p=findProduct(g.no),sizes=p?.sizes||[],sale=!!g.sale,fix=!!p&&!sale;
  const sizeCtl=sizes.length?`<select data-k="m:goods.${id}.size"><option value="">—</option>${sizes.map(z=>`<option>${esc(z)}</option>`).join("")}</select>`:`<input data-k="m:goods.${id}.size" placeholder="${p?"なし":""}">`;
- return `<div class="goods${sale?" sale":""}" data-gid="${id}" data-pno="${esc(p?.no||"")}"><div class="g4"><div><label>品番</label><input data-k="m:goods.${id}.no" list="plist" autocomplete="off" data-gno="${id}"></div><div style="grid-column:span 3"><label>商品名</label><input data-k="m:goods.${id}.name"></div></div>
+ return `<div class="goods${sale?" sale":""}" data-gid="${id}" data-pno="${esc(p?.no||"")}"><div class="g4"><div><label>品番</label><input data-k="m:goods.${id}.no" list="plist" autocomplete="off" data-gno="${id}"></div><div style="grid-column:span 3"><label>商品名</label><textarea class="gname2" rows="1" data-k="m:goods.${id}.name"></textarea></div></div>
  <div class="g4 mt"><div><label>色</label><input data-k="m:goods.${id}.color"></div><div><label>サイズ</label>${sizeCtl}</div><div><label>価格${sale?`<span class="saleTag">社販</span>`:""}</label><input class="yen" inputmode="numeric" data-k="m:goods.${id}.price"${fix?` readonly aria-readonly="true" title="価格を変えるときは「社販」を選んでください"`:""}></div><div><label>個数</label><input class="num" inputmode="tel" data-k="m:goods.${id}.qty"></div></div>
  <div class="g4 mt" style="align-items:end"><div><label>支払</label><select data-k="m:goods.${id}.pay"><option value="">—</option><option>現金</option><option>電子</option></select></div><div><label>価格区分</label><div class="gsale" role="group" aria-label="価格区分"><button type="button" data-gsale="${id}" data-v="0" aria-pressed="${!sale}">通常</button><button type="button" data-gsale="${id}" data-v="1" aria-pressed="${sale}">社販</button></div></div><div style="grid-column:span 2;display:flex;justify-content:flex-end;align-items:center;min-height:44px"><span class="yen" data-g="${id}"></span></div></div>
- <div style="display:flex;justify-content:flex-end;margin-top:8px"><button type="button" class="sm" data-rmg="${id}">削除</button></div></div>`;
+ <p class="misstxt" data-gmiss="${id}" hidden></p><div style="display:flex;justify-content:flex-end;margin-top:8px"><button type="button" class="sm" data-rmg="${id}">削除</button></div></div>`;
 }
 function updGoods(gid){   // 品番の欄はそのまま（入力中のキーボードを閉じない）で、残りを描き直す
  const row=document.querySelector(`.goods[data-gid="${gid}"]`);if(!row||!S.m.goods?.[gid])return;
@@ -421,6 +423,21 @@ function updGoods(gid){   // 品番の欄はそのまま（入力中のキーボ
  for(let i=row.children.length-1;i>=1;i--)row.children[i].remove();
  [...nr.children].slice(1).forEach(c=>row.appendChild(c));fill();
 }
+function fitNames(){document.querySelectorAll("textarea.gname2").forEach(t=>{t.style.height="44px";t.style.height=Math.max(44,t.scrollHeight+2)+"px"})}
+let goodsChecked=false;
+function goodsMissing(){   // 品番か商品名が入っている行で、足りない欄
+ return goodsRows().filter(([,g])=>String(g.no||g.name||"").trim()).map(([id,g])=>{const p=findProduct(g.no),m=[];
+  if(!num(g.price))m.push(["price","価格"]);if(!sumExpr(g.qty))m.push(["qty","個数"]);if(!g.pay)m.push(["pay","支払"]);
+  if((p?.sizes||[]).length&&!String(g.size||"").trim())m.push(["size","サイズ"]);if((p?.colors||[]).length>1&&!String(g.color||"").trim())m.push(["color","色"]);
+  return{id,g,m}}).filter(x=>x.m.length)}
+function markGoods(){if(!goodsChecked)return;const L=goodsMissing();
+ document.querySelectorAll(".goods .miss").forEach(e=>e.classList.remove("miss"));document.querySelectorAll("[data-gmiss]").forEach(e=>e.hidden=true);
+ L.forEach(({id,m})=>{m.forEach(([f])=>document.querySelector(`[data-k="m:goods.${id}.${f}"]`)?.classList.add("miss"));const t=document.querySelector(`[data-gmiss="${id}"]`);if(t){t.hidden=false;t.textContent="未入力："+m.map(x=>x[1]).join("・")}});
+ return L}
+function checkGoods(){   // 保存の前に確認。足りなければ知らせて保存しない
+ if(view!=="f"&&view!=="all")return true;goodsChecked=true;const L=markGoods();if(!L.length){goodsChecked=false;return true}
+ alert("グッズの入力が足りないので保存できません。\n\n"+L.map(({g,m})=>"・"+[g.no,String(g.name||"").slice(0,20)].filter(Boolean).join(" ")+"："+m.map(x=>x[1]).join("・")).join("\n")+"\n\n赤い枠の欄を入れてから、もう一度「保存」を押してください。");
+ document.querySelector(".goods .miss")?.scrollIntoView({behavior:"smooth",block:"center"});return false}
 const pnz=v=>String(v??"").normalize("NFKC").replace(/\s+/g,"").toLowerCase();   // 全角の数字・英字も同じ品番として扱う
 function findProduct(no){no=pnz(no);return no?products.find(p=>pnz(p.no)===no):null}
 
@@ -462,13 +479,13 @@ function gate(){
  const msg=mine?"ロックされています":nov?"上の「外BAR／中BAR／2FBAR／全体」から担当を選ぶと入力できます":sign?"記入者サインを入れると入力できます":lk?(S.m?.reflectedAt?"Excel反映済み（"+new Date(S.m.reflectedAt).toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})+"）・ロック中":"ロック中：スタッフは修正できません"):"";
  const g=$("#signGate");g.textContent=msg;g.hidden=!msg;
  document.querySelectorAll("#signerTop input,#title").forEach(i=>i.disabled=mine||nov);
- {const ce=view==="c"||view==="all";document.querySelectorAll("#s-entry input").forEach(i=>i.disabled=!ce);$("#entryNote").textContent=ce||!view?"":"チャージ担当が入力します"}
+ {const ce=view==="c"||view==="all";document.querySelectorAll("#s-entry input").forEach(i=>i.disabled=!ce);$("#s-entry").classList.toggle("off",!ce);$("#entryNote").textContent=ce||!view?"":"チャージ担当が入力します"}
  const lb=$("#lockBtn");if(lb){lb.textContent=lk?"ロックを解除する":"この公演をロックする";lb.style.background=lk?"#e4007f":"";lb.style.color=lk?"#fff":""}
 }
 function fill(){
  document.querySelectorAll("[data-k]").forEach(el=>{
   if(el===document.activeElement)return;const v=el.closest("#signerTop")?mySign:(getV(el.dataset.k)??"");if(el.value!==String(v))el.value=v});
- calc();gate();
+ calc();gate();fitNames();markGoods();
 }
 function refresh(){structure()===sig?fill():build();clearTimeout(whoT);whoT=setTimeout(renderWho,300)}
 const hm=t=>new Date(t).toLocaleTimeString("ja-JP",{hour:"2-digit",minute:"2-digit"});
@@ -515,7 +532,8 @@ function calc(){
   {const E=epDrink(),el=$("#epDrink");if(el){el.textContent=E.has?yen(E.dr):"—";el.classList.toggle("neg",E.has&&E.dr<0)}
    st("epDrinkNote",E.has?`TOTAL ${yen(E.et)} − 入場 ${yen(E.ch)} − グッズ ${yen(E.gd)} − クローク ${yen(E.ck)}`+(E.dr<0?"　マイナスです。入力を確認してください":""):"電子決済 TOTAL を入れると計算します")}
   {const cb=S.m.cashBy||{},sm=k=>["c","o","i","f"].reduce((a,d)=>a+num(cb[d]?.[k]),0);st("cashStartT",yen(sm("start")));st("cashEndT",yen(sm("end")))}
-  st("chargeInfo",`チャージ ${yen(cp)}／人　電子決済のチャージ ${yen(ge*cp)}（${ge}人）`);
+  document.querySelectorAll("[data-ca]").forEach(e=>{const n=sumExpr(G[e.dataset.ca]);e.textContent=n?yen(n*cp):""});
+  {const tn=["general","white","epayN","reentry","futai"].reduce((a,k)=>a+sumExpr(G[k]),0);st("chargeInfo",`チャージ ${yen(cp)}／人　合計 ${yen(tn*cp)}（${tn}人）　うち電子決済 ${yen(ge*cp)}（${ge}人）`)}
   document.querySelectorAll("[data-pr]").forEach(e=>{const it=ITEMS.find(x=>x.id===e.dataset.pr);if(it)e.textContent=yen(effPrice(it))})}
  if(!isOwner)return;
  const T=totals();
@@ -596,6 +614,7 @@ function load(){
 
 document.addEventListener("input",e=>{
  const k=e.target.dataset?.k;if(!k)return;ensureSign(k);write(k,e.target.value);if(/:signer(All|Charge)?$/.test(k)){if(e.target.closest("#signerTop")){mySign=e.target.value;try{localStorage.setItem("drinkform_sign",mySign)}catch(x){}}gate()}
+ if(e.target.classList.contains("gname2"))fitNames();if(goodsChecked&&/^m:goods\./.test(k))markGoods();
  const gid=e.target.dataset.gno;
  if(gid){const p=findProduct(e.target.value),row=document.querySelector(`.goods[data-gid="${gid}"]`),was=row?row.dataset.pno:"",now=p?String(p.no):"",sale=!!gp(S.m,`goods.${gid}.sale`);
   if(now!==was){
@@ -605,7 +624,7 @@ document.addEventListener("input",e=>{
    updGoods(gid)}}
  calc();
 });
-document.addEventListener("change",e=>{if(e.target.tagName==="SELECT"&&e.target.dataset.k){ensureSign(e.target.dataset.k);write(e.target.dataset.k,e.target.value);calc()}});
+document.addEventListener("change",e=>{if(e.target.tagName==="SELECT"&&e.target.dataset.k){ensureSign(e.target.dataset.k);write(e.target.dataset.k,e.target.value);calc();if(goodsChecked)markGoods()}});
 document.querySelector("nav").addEventListener("click",e=>{const a=e.target.closest("a[href^='#']");if(!a)return;e.preventDefault();document.querySelector(a.getAttribute("href"))?.scrollIntoView({behavior:"smooth",block:"start"})});
 document.addEventListener("click",async e=>{
  const t=e.target.closest("button");if(!t)return;const ds=t.dataset;
@@ -638,7 +657,8 @@ $("#addItem").onclick=()=>{
 };
 $("#newName").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("#newPrice").focus()}});
 $("#addGoods").onclick=()=>{const id="g"+uid();write(`m:goods.${id}`,{order:Date.now()});build();document.querySelector(`[data-gno="${id}"]`)?.focus()};
-$("#saveNow").onclick=()=>flushAll();
+addEventListener("resize",()=>fitNames());
+$("#saveNow").onclick=()=>{if(!checkGoods())return;flushAll()};
 let lastTouch=Date.now();["pointerdown","keydown"].forEach(ev=>document.addEventListener(ev,()=>{if(GAS.token&&Date.now()-lastTouch>5*60000){lastTouch=Date.now();call("touch",{}).catch(()=>{})}},{passive:true}));   // 操作があればログインの期限を延ばす
 $("#lockBtn").onclick=async()=>{if(!isOwner||!key)return;write("m:locked",!S.m.locked);gate();clearTimeout(tmr.m);await flush("m")};
 $("#logout").onclick=async e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent="もう一度押すとログアウト";setTimeout(()=>{delete b.dataset.sure;b.textContent="ログアウト"},3000);return}b.textContent="ログアウト中…";await flushAll().catch(()=>{});try{["drinkform_tok","drinkform_role","drinkform_bar","drinkform_sign"].forEach(k=>localStorage.removeItem(k))}catch(x){}location.reload()};
