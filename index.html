@@ -155,7 +155,7 @@ nav a{border-radius:99px!important}
 .seg button[data-bar=i]{background:#dcdcdc;color:#333}
 .seg button[data-bar=f]{background:#c4c4c4;color:#333}
 .qty.dobu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.t.dobut{margin-top:8px}.t.dobut th:first-child{text-align:left;font-weight:500}
-.seg button[data-bar=d]{background:#b5b5b5;color:#333}.seg button[data-dobuadd]{background:#fff;color:#555;font-size:22px;font-weight:400}.seg button[data-dobuadd]:disabled{color:#ccc;opacity:1}
+.seg button[data-bar=d]{background:#b5b5b5;color:#333}.seg button[data-dobuadd]{background:#fff;color:#555;font-size:22px;font-weight:400;padding:0;width:42px;height:42px;min-height:42px}#barSeg.plus{grid-template-columns:repeat(4,minmax(0,1fr)) 42px}.seg button[data-dobuadd]:disabled{color:#ccc;opacity:1}
 #dobuRm{text-align:right}#dobuRm button{margin-top:6px;font-size:12px;padding:4px 12px;border:1px solid var(--line);border-radius:99px!important;background:#fff;color:#555;min-height:0}.seg button[data-bar=all]{background:#a6a6a6;color:#333}
 #barSeg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}#barSeg button:nth-child(5){border-right:0}#barSeg button[data-bar=all]{grid-column:1/-1;border-right:0;border-top:1px solid var(--line)}
 .seg button[aria-pressed=true]{background:#e4007f!important;color:#fff!important}
@@ -543,6 +543,7 @@ function structure(){return JSON.stringify([view,isOwner,dobuOn(),!!dobuData(),p
 function build(){
  if(view==="d"&&gotMain&&gotBar.d&&!dobuOn()){view=null;try{localStorage.removeItem("drinkform_bar")}catch(x){}}   // どぶ漬けを出していない公演では担当を選び直す
  $("#dobuRm").innerHTML=dobuOn()&&canDobu()&&!dobuData()?`<button type="button" data-doburm="1">どぶ漬けをなくす</button>`:"";
+ $("#barSeg").classList.toggle("plus",!dobuOn());
  $("#barSeg").innerHTML=[["c","チャージ"]].concat(dobuOn()?BARSD:[...BARS,["+","＋"]],[["all","全体"]]).map(([b,l])=>b==="+"?`<button type="button" data-dobuadd="1" aria-label="どぶ漬けの担当を出す">＋</button>`:`<button type="button" data-bar="${b}" aria-pressed="${view===b}">${l}</button>`).join("");
  document.querySelectorAll(".ownerOnly").forEach(e=>e.hidden=!isOwner);
  const vb=BARSD.find(([b])=>b===view);
