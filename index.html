@@ -154,7 +154,9 @@ nav a{border-radius:99px!important}
 .seg button[data-bar=c]{background:#f7f7f7;color:#333}.seg button[data-bar=o]{background:#e9e9e9;color:#333}.seg button{white-space:nowrap;padding:0 2px;font-size:14px;letter-spacing:0}
 .seg button[data-bar=i]{background:#dcdcdc;color:#333}
 .seg button[data-bar=f]{background:#c4c4c4;color:#333}
-.seg button[data-bar=all]{background:#a6a6a6;color:#333}
+.qty.dobu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.t.dobut{margin-top:8px}.t.dobut th:first-child{text-align:left;font-weight:500}
+.seg button[data-bar=d]{background:#b5b5b5;color:#333}.seg button[data-bar=all]{background:#a6a6a6;color:#333}
+#barSeg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}#barSeg button:nth-child(5){border-right:0}#barSeg button[data-bar=all]{grid-column:1/-1;border-right:0;border-top:1px solid var(--line)}
 .seg button[aria-pressed=true]{background:#e4007f!important;color:#fff!important}
 .staff b{background:#e6e6e6!important;border-color:#e6e6e6!important;color:#333!important}
 #dow{flex:none;width:44px;min-width:44px;height:44px;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-left:0;margin-left:-8px;margin-right:8px;background:#fff;color:#333;font-weight:400}
@@ -317,6 +319,8 @@ const GASDB=(()=>{
 <script>
 {
 const BARS=[["o","外BAR"],["i","中BAR"],["f","2FBAR"]];
+const BARSD=[...BARS,["d","どぶ漬け"]];   // どぶ漬け：缶ビール・水と追加品目を1F／2Fに分けて販売
+const DOBU=["can","w_costco","w_enomoto"];
 const ITEMS=[
  {id:"beer",name:"ビール",price:700,tkt:1,map:"Budweiser",cell:"B4"},
  {id:"can",name:"缶ビール",price:700,tkt:1,stock:1,map:"Budweiser(缶)",cell:"Q4"},
@@ -349,11 +353,11 @@ function merge(t,s){for(const k in s){const v=s[k];if(v&&typeof v==="object"&&!A
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 
 let myId=null,whoT=null,db=null,user=null,isOwner=false,key="",unsubs=[],products=[];
-let S={m:{},o:{},i:{},f:{},s:{}};const exists={},pend={},pkeys={},busy={},tmr={};
+let S={m:{},o:{},i:{},f:{},d:{},s:{}};const exists={},pend={},pkeys={},busy={},tmr={};
 let view=(()=>{try{return localStorage.getItem("drinkform_bar")||""}catch(e){return""}})();
 let sig="",sched=null,gotMain=false,autoFilled=false,prev=null,gotBar={};
 let mySign=(()=>{try{return localStorage.getItem("drinkform_sign")||""}catch(x){return""}})();   // 記入者サイン（ログアウトするまで保持。日付・BARを変えてもそのまま）
-function ensureSign(k){if(!String(mySign).trim()||/:signer(All|Charge)?$/.test(k))return;const sk=view==="all"?"m:signerAll":view==="c"?"m:signerCharge":["o","i","f"].includes(view)?view+":signer":"";if(sk&&String(getV(sk)||"")!==mySign)write(sk,mySign)}
+function ensureSign(k){if(!String(mySign).trim()||/:signer(All|Charge)?$/.test(k))return;const sk=view==="all"?"m:signerAll":view==="c"?"m:signerCharge":["o","i","f","d"].includes(view)?view+":signer":"";if(sk&&String(getV(sk)||"")!==mySign)write(sk,mySign)}
 
 const split=k=>{const i=k.indexOf(":");return[k.slice(0,i),k.slice(i+1)]};
 const getV=k=>{const[d,p]=split(k);return gp(S[d],p)};
@@ -402,7 +406,7 @@ async function flush(d){
  }
  busy[d]=false;if(pend[d]&&Object.keys(pend[d]).length)flush(d);
 }
-const flushAll=()=>Promise.all(["m","o","i","f"].map(d=>{clearTimeout(tmr[d]);return flush(d)}));
+const flushAll=()=>Promise.all(["m","o","i","f","d"].map(d=>{clearTimeout(tmr[d]);return flush(d)}));
 
 function stockInputs(b,it){
  const inp=([k,l])=>`<div><label>${l}</label><input inputmode="${k.startsWith("add")?"tel":"numeric"}" class="num" data-k="${b}:items.${it.id}.${k}"></div>`;
@@ -415,13 +419,22 @@ function itemHead(it){
  return it.free?`<span class="nm">${esc(it.name||"（名称なし）")}</span><span class="pr">¥</span><input class="p yen" inputmode="numeric" data-k="m:extra.${it.id}.price" placeholder="単価" aria-label="${esc(it.name)}の単価">`
   :`<span class="nm">${esc(it.name)}</span><span class="pr" data-pr="${it.id}">${yen(effPrice(it))}</span>`;
 }
+const dobuOK=it=>!!it&&(it.free||DOBU.includes(it.id));
+function dobuHTML(it){   // どぶ漬けの画面：1F・2Fの欄を並べる
+ if(!it)return"";const inp=(k,l)=>`<div><label>${l}</label><input inputmode="tel" class="num" data-k="d:items.${it.id}.${k}"></div>`;
+ return `<div class="item"><div class="ihead">${itemHead(it)}${it.free?`<button type="button" class="sm" data-rmx="${it.id}">削除</button>`:""}</div><div class="body"><div class="qty dobu">${inp("sold1","1F 販売")}${inp("sold2","2F 販売")}${it.tkt?inp("tkt1","1F 引換（チケット）")+inp("tkt2","2F 引換（チケット）"):""}</div></div></div>`;
+}
+function dobuTable(it){   // 全体の画面：どぶ漬けの1F・2F
+ const r=(k,l)=>`<tr><td class="lb">${l}</td><td><input inputmode="tel" class="num" data-k="d:items.${it.id}.${k}1"></td><td><input inputmode="tel" class="num" data-k="d:items.${it.id}.${k}2"></td></tr>`;
+ return `<table class="t dobut"><tr><th>どぶ漬け</th><th>1F</th><th>2F</th></tr>${r("sold","販売")}${it.tkt?r("tkt","引換"):""}</table>`;
+}
 function itemHTML(it){
  if(view!=="all"){
   const b=view;
   return `<div class="item"><div class="ihead">${itemHead(it)}${it.free?`<button type="button" class="sm" data-rmx="${it.id}">削除</button>`:""}</div><div class="body">${it.stock?stockInputs(b,it):""}<div class="qty"><div><label>販売</label><input inputmode="tel" class="num" data-k="${b}:items.${it.id}.sold"></div>${it.tkt?`<div><label>引換（チケット）</label><input inputmode="tel" class="num" data-k="${b}:items.${it.id}.tkt"></div>`:""}</div></div></div>`;
  }
  const row=(k,lb,cls)=>`<tr class="${cls||""}"><td class="lb">${lb}</td>${BARS.map(([b])=>`<td><input inputmode="tel" class="num" data-k="${b}:items.${it.id}.${k}"></td>`).join("")}<td class="tot num" data-t="${it.id}.${k}"></td></tr>`;
- return `<div class="item"><div class="ihead">${itemHead(it)}${it.stock&&!showAdd(it.id,BARS.map(x=>x[0]))?`<button type="button" class="sm" data-openadd="${it.id}">＋補充</button>`:it.stock&&!hasAdd(it.id,BARS.map(x=>x[0]))?`<button type="button" class="sm" data-closeadd="${it.id}">補充を閉じる</button>`:""}${it.stock&&isOwner?`<label class="csz">入数<input class="num" inputmode="numeric" data-k="s:caseSize.${it.id}" placeholder="—"></label>`:""}<span class="sum" data-s="${it.id}"></span>${it.free?`<button type="button" class="sm" data-rmx="${it.id}">削除</button>`:""}</div><div class="body"><table class="t"><tr><th></th>${BARS.map(([,l])=>`<th>${l}</th>`).join("")}<th>計</th></tr>${it.stock?PREP.slice(0,showAdd(it.id,BARS.map(x=>x[0]))?4:2).map(([k,l])=>row(k,l)).join("")+[["cs","残 C/S"],["pcs","残 PCS"]].map(([k,l])=>`<tr><td class="lb">${l}</td>${BARS.map(([b])=>`<td class="ro2 num" data-r="${it.id}.${b}.${k}"></td>`).join("")}<td class="tot num" data-rt="${it.id}.${k}"></td></tr>`).join(""):""}${row("sold","販売",it.stock?"sep":"")}${it.tkt?row("tkt","引換"):""}</table></div></div>`;
+ return `<div class="item"><div class="ihead">${itemHead(it)}${it.stock&&!showAdd(it.id,BARS.map(x=>x[0]))?`<button type="button" class="sm" data-openadd="${it.id}">＋補充</button>`:it.stock&&!hasAdd(it.id,BARS.map(x=>x[0]))?`<button type="button" class="sm" data-closeadd="${it.id}">補充を閉じる</button>`:""}${it.stock&&isOwner?`<label class="csz">入数<input class="num" inputmode="numeric" data-k="s:caseSize.${it.id}" placeholder="—"></label>`:""}<span class="sum" data-s="${it.id}"></span>${it.free?`<button type="button" class="sm" data-rmx="${it.id}">削除</button>`:""}</div><div class="body"><table class="t"><tr><th></th>${BARS.map(([,l])=>`<th>${l}</th>`).join("")}<th>計</th></tr>${it.stock?PREP.slice(0,showAdd(it.id,BARS.map(x=>x[0]))?4:2).map(([k,l])=>row(k,l)).join("")+[["cs","残 C/S"],["pcs","残 PCS"]].map(([k,l])=>`<tr><td class="lb">${l}</td>${BARS.map(([b])=>`<td class="ro2 num" data-r="${it.id}.${b}.${k}"></td>`).join("")}<td class="tot num" data-rt="${it.id}.${k}"></td></tr>`).join(""):""}${row("sold","販売",it.stock?"sep":"")}${it.tkt?row("tkt","引換"):""}</table>${dobuOK(it)?dobuTable(it):""}</div></div>`;
 }
 function goodsHTML([id,g]){
  const p=prodOf(g),sizes=p?.sizes||[],sale=!!g.sale,fix=!!p&&!sale;
@@ -454,7 +467,7 @@ function checkGoods(act){   // 入力完了・ログアウト・切り替えの�
  if(view!=="f"&&view!=="all")return true;goodsChecked=true;const L=markGoods();if(!L.length){goodsChecked=false;return true}
  alert("グッズの入力が足りないので"+(act||"入力完了にできません")+"。\n\n"+L.map(({g,m})=>"・"+[g.no,String(g.name||"").slice(0,20)].filter(Boolean).join(" ")+"："+m.map(x=>x[1]).join("・")).join("\n")+"\n\n赤い枠の欄を入れてください（使わない商品は「削除」を押してください）。");
  document.querySelector(".goods .miss")?.scrollIntoView({behavior:"smooth",block:"center"});return false}
-const DONE_L=[["c","チャージ"],["o","外BAR"],["i","中BAR"],["f","2FBAR"],["all","全体"]];
+const DONE_L=[["c","チャージ"],["o","外BAR"],["i","中BAR"],["f","2FBAR"],["d","どぶ漬け"],["all","全体"]];
 const signKey=v=>v==="all"?"m:signerAll":v==="c"?"m:signerCharge":v+":signer";
 const doneOf=v=>{const d=v&&gp(S.m,"done."+v);return d&&d.at?d:null};
 const hm2=t=>new Date(t).toLocaleTimeString("ja-JP",{hour:"2-digit",minute:"2-digit"});
@@ -480,7 +493,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("main button");if
 const CLR={"s-staff":"スタッフ配置","s-entry":"入場","s-door":"精算","s-cloak":"クローク","s-goods":"グッズ","s-drink":"ドリンク","s-extra":"追加品目","s-notes":"その他連絡"};
 function ownKey(k,v){   // その担当が打つ欄か（全体のときは全体担当の欄だけ）
  const i=k.indexOf(":"),d=k.slice(0,i),p=k.slice(i+1);let m;
- if(["o","i","f"].includes(d))return d===v&&p!=="signer";
+ if(["o","i","f","d"].includes(d))return d===v&&p!=="signer";
  if(d!=="m")return false;
  if(/^guest\./.test(p))return v==="c";
  if((m=p.match(/^cashBy\.(\w+)\./)))return m[1]===v;
@@ -522,27 +535,27 @@ document.addEventListener("focusout",e=>{if(e.target.classList?.contains("gname2
 
 function structure(){return JSON.stringify([view,isOwner,priceOpen?"o":priceChanged(),allItems().filter(x=>x.stock).map(x=>showAdd(x.id,view==="all"?BARS.map(y=>y[0]):view?[view]:[])),extras().map(x=>x.id),goodsRows().map(g=>g[0]+(g[1].sale?"s":"")),STAFF.map(([r])=>staffN(r)),staffRoles().map(x=>x.id+staffN(x.id)),products.length])}
 function build(){
- $("#barSeg").innerHTML=[["c","チャージ"]].concat(BARS,[["all","全体"]]).map(([b,l])=>`<button type="button" data-bar="${b}" aria-pressed="${view===b}">${l}</button>`).join("");
+ $("#barSeg").innerHTML=[["c","チャージ"]].concat(BARSD,[["all","全体"]]).map(([b,l])=>`<button type="button" data-bar="${b}" aria-pressed="${view===b}">${l}</button>`).join("");
  document.querySelectorAll(".ownerOnly").forEach(e=>e.hidden=!isOwner);
- const vb=BARS.find(([b])=>b===view);
- $("#signers").innerHTML=view==="all"?`<div class="g4" style="grid-template-columns:repeat(4,minmax(0,1fr))"><div><label>チャージ</label><input data-k="m:signerCharge"></div>${BARS.map(([b,l])=>`<div><label>${l}</label><input data-k="${b}:signer"></div>`).join("")}</div>`
+ const vb=BARSD.find(([b])=>b===view);
+ $("#signers").innerHTML=view==="all"?`<div class="g4" style="grid-template-columns:repeat(5,minmax(0,1fr))"><div><label>チャージ</label><input data-k="m:signerCharge"></div>${BARSD.map(([b,l])=>`<div><label>${l}</label><input data-k="${b}:signer"></div>`).join("")}</div>`
   :"";
  {const al=view==="all";$("#s-basic").hidden=!al;const nb=document.querySelector('nav a[href="#s-basic"]');if(nb)nb.hidden=!al}
  $("#s-cloak").hidden=!(view==="f"||view==="all");
  $("#s-price").hidden=view!=="all";
  $("#s-price").innerHTML=view!=="all"?"":!priceOpen?`<div class="pad"><button type="button" class="sm" data-price="open" style="width:100%">基本料金変更${priceChanged()?"（変更あり）":""}</button></div>`:`<h2>この公演の料金</h2><div class="pad"><div class="g4"><div><label>チャージ</label><input class="yen" inputmode="numeric" data-k="m:price.charge" placeholder="600"></div>${ITEMS.map(it=>`<div><label>${esc(it.name)}</label><input class="yen" inputmode="numeric" data-k="m:price.items.${it.id}" placeholder="${it.price}"></div>`).join("")}</div><p class="hint">空欄はいつもの料金です（薄い数字）。0円の日は「0」と入れてください。</p><button type="button" class="sm mt" data-price="close" style="width:100%">閉じる</button></div>`;
  $("#epTotalBox").hidden=$("#epDrinkBox").hidden=view!=="all";
- {const D4=[["c","チャージ"],["o","外BAR"],["i","中BAR"],["f","2FBAR"]],inp=(d,k)=>`<input class="yen" inputmode="numeric" data-k="m:cashBy.${d}.${k}">`;
+ {const D4=[["c","チャージ"],["o","外BAR"],["i","中BAR"],["f","2FBAR"],["d","どぶ漬け"]],inp=(d,k)=>`<input class="yen" inputmode="numeric" data-k="m:cashBy.${d}.${k}">`;
   $("#cashBox").innerHTML=!view?"":view==="all"?`<table class="t"><tr><th></th><th>開始金額 ¥</th><th>現金終了金額 ¥</th></tr>${D4.map(([d,l])=>`<tr><td class="lb">${l}</td><td>${inp(d,"start")}</td><td>${inp(d,"end")}</td></tr>`).join("")}<tr class="sep"><td class="lb">合計</td><td class="tot yen" id="cashStartT"></td><td class="tot yen" id="cashEndT"></td></tr></table>`:`<div class="g2"><div><label>開始金額 ¥</label>${inp(view,"start")}</div><div><label>現金終了金額 ¥</label>${inp(view,"end")}</div></div>`}
  $("#s-drink").hidden=$("#s-extra").hidden=view==="c";
- $("#notesBox").innerHTML=!view?`<p class="hint" style="margin:0">担当を選ぶと入力できます。</p>`:(view==="all"?[["a","全体"],["c","チャージ"],...BARS]:[[view]]).map(([b,l])=>`${l?`<label class="mt">${l}</label>`:""}<textarea data-k="m:notes.${b}" aria-label="その他連絡${l?"（"+l+"）":""}"></textarea>`).join("");
+ $("#notesBox").innerHTML=!view?`<p class="hint" style="margin:0">担当を選ぶと入力できます。</p>`:(view==="all"?[["a","全体"],["c","チャージ"],...BARSD]:[[view]]).map(([b,l])=>`${l?`<label class="mt">${l}</label>`:""}<textarea data-k="m:notes.${b}" aria-label="その他連絡${l?"（"+l+"）":""}"></textarea>`).join("");
  {const g2=view==="f"||view==="all";$("#s-goods").hidden=!g2;const na=document.querySelector('nav a[href="#s-goods"]');if(na)na.hidden=!g2}
  $("#signerTop").innerHTML=vb?`<input data-k="${view}:signer" placeholder="記入者サイン" aria-label="記入者サイン（${vb[1]}）">`:view==="c"?`<input data-k="m:signerCharge" placeholder="記入者サイン" aria-label="記入者サイン（チャージ）">`:view==="all"?`<input data-k="m:signerAll" placeholder="記入者サイン" aria-label="記入者サイン（全体）">`:"";
  $("#staff").innerHTML=STAFF.map(([r,l])=>`<div class="staff"><b>${l}</b><div class="names">${Array.from({length:staffN(r)},(_,i)=>`<input data-k="m:staff.${r}.${i}" placeholder="名前" aria-label="${l}${i+1}">`).join("")}<button type="button" class="plus" data-addstaff="${r}" aria-label="${l}を追加">＋</button></div></div>`).join("")
   +staffRoles().map(({id})=>`<div class="staff"><div class="srolebox"><input class="srole" data-k="m:staffRoles.${id}.name" placeholder="項目名" aria-label="追加した項目の名前"><button type="button" class="sm srm" data-rmrole="${id}">削除</button></div><div class="names">${Array.from({length:staffN(id)},(_,i)=>`<input data-k="m:staff.${id}.${i}" placeholder="名前" aria-label="追加項目${i+1}">`).join("")}<button type="button" class="plus" data-addstaff="${id}" aria-label="名前の欄を追加">＋</button></div></div>`).join("");
- $("#drinkSub").textContent=vb?vb[1]+" の数を入力":view==="all"?"外BAR / 中BAR / 2FBAR":"";
- $("#drinks").innerHTML=view?(view==="all"?ITEMS.map(itemHTML).join(""):ITEMS.map(it=>{const pr=PAIRS.find(p=>p[0]===it.id);if(pr)return `<div class="pair">${itemHTML(it)}${itemHTML(ITEMS.find(x=>x.id===pr[1]))}</div>`;return PAIRS.some(p=>p[1]===it.id)?"":itemHTML(it)}).join("")):`<p class="pad" style="margin:0">上の「外BAR／中BAR／2FBAR」から自分の担当を選んでください。</p>`;
- const ex=extras();$("#extras").innerHTML=!view||view==="c"?`<p class="hint" style="padding:0 12px">担当を選ぶと入力できます。</p>`:ex.length?ex.map(itemHTML).join(""):`<p class="hint" style="padding:0 12px">追加した品目はありません。</p>`;
+ $("#drinkSub").textContent=view==="d"?"どぶ漬け の数を入力（1F・2F）":vb?vb[1]+" の数を入力":view==="all"?"外BAR / 中BAR / 2FBAR / どぶ漬け":"";
+ $("#drinks").innerHTML=view?(view==="all"?ITEMS.map(itemHTML).join(""):view==="d"?DOBU.map(id=>dobuHTML(ITEMS.find(x=>x.id===id))).join(""):ITEMS.map(it=>{const pr=PAIRS.find(p=>p[0]===it.id);if(pr)return `<div class="pair">${itemHTML(it)}${itemHTML(ITEMS.find(x=>x.id===pr[1]))}</div>`;return PAIRS.some(p=>p[1]===it.id)?"":itemHTML(it)}).join("")):`<p class="pad" style="margin:0">上の「外BAR／中BAR／2FBAR」から自分の担当を選んでください。</p>`;
+ const ex=extras();$("#extras").innerHTML=!view||view==="c"?`<p class="hint" style="padding:0 12px">担当を選ぶと入力できます。</p>`:ex.length?ex.map(view==="d"?dobuHTML:itemHTML).join(""):`<p class="hint" style="padding:0 12px">追加した品目はありません。</p>`;
  $("#addItemBox").hidden=!view;
  const gr=goodsRows();$("#goods").innerHTML=gr.length?gr.map(goodsHTML).join(""):`<p class="hint" style="padding:0 12px">まだ商品はありません。</p>`;
  $("#plist").innerHTML=products.filter(p=>p.no).map(p=>`<option value="${esc(p.no)}">${esc(p.name)}</option>`).join("");
@@ -552,11 +565,11 @@ function build(){
 }
 function gate(){
  const lk=!!S.m?.locked,mine=!isOwner&&lk;
- const sign=(["o","i","f"].includes(view)&&!String(mySign).trim())||(view==="all"&&!isOwner&&!String(mySign).trim())||(view==="c"&&!String(mySign).trim());
+ const sign=(["o","i","f","d"].includes(view)&&!String(mySign).trim())||(view==="all"&&!isOwner&&!String(mySign).trim())||(view==="c"&&!String(mySign).trim());
  const nov=!view,need=mine||nov||sign;
  const mn=document.querySelector("main");mn.inert=need;mn.classList.toggle("locked",need);
  $("#saveNow").disabled=need;renderDone();showClr();
- const msg=mine?"ロックされています":nov?"上の「外BAR／中BAR／2FBAR／全体」から担当を選ぶと入力できます":sign?"記入者サインを入れると入力できます":lk?(S.m?.reflectedAt?"Excel反映済み（"+new Date(S.m.reflectedAt).toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})+"）・ロック中":"ロック中：スタッフは修正できません"):"";
+ const msg=mine?"ロックされています":nov?"上のボタンから担当を選ぶと入力できます":sign?"記入者サインを入れると入力できます":lk?(S.m?.reflectedAt?"Excel反映済み（"+new Date(S.m.reflectedAt).toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})+"）・ロック中":"ロック中：スタッフは修正できません"):"";
  const g=$("#signGate");g.textContent=msg;g.hidden=!msg;
  document.querySelectorAll("#signerTop input,#title").forEach(i=>i.disabled=mine||nov);
  {const ce=view==="c"||view==="all";document.querySelectorAll("#s-entry input").forEach(i=>i.disabled=!ce);$("#s-entry").classList.toggle("off",!ce);
@@ -574,7 +587,7 @@ async function renderWho(){
  const box=$("#who");box.textContent="";
  const wl=document.createElement("div");wl.className="wl";
  {const sc=String(S.m?.signerCharge||"").trim();const sp=document.createElement("span");sp.textContent="チャージ："+(sc||"—");if(!sc)sp.className="none";wl.append(sp)}
- for(const[d,l]of [["o","外BAR"],["i","中BAR"],["f","2FBAR"]]){const sg=String(S[d]?.signer||"").trim(),t=S[d]?.lastAt;
+ for(const[d,l]of BARSD){const sg=String(S[d]?.signer||"").trim(),t=S[d]?.lastAt;
   const sp=document.createElement("span");sp.textContent=`${l}：${sg||"—"}`+(t?`（最終 ${hm(t)}）`:"");if(!sg)sp.className="none";wl.append(sp)}
  if(String(S.m?.signerAll||"").trim()){const sp=document.createElement("span");sp.textContent="全体："+String(S.m.signerAll).trim();wl.append(sp)}
  if(S.m?.lastAt){const sp=document.createElement("span");sp.textContent=`共通欄 最終 ${hm(S.m.lastAt)}`;wl.append(sp)}
@@ -583,26 +596,27 @@ async function renderWho(){
 
 
 function totals(){
- const rows=[];let sales=0,f1=0,f2=0,fo=0,fi=0;
+ const rows=[];let sales=0,f1=0,f2=0,fo=0,fi=0,fd=0;
  for(const it of allItems()){
   const g=(b,k)=>sumExpr(gp(S[b],`items.${it.id}.${k}`)),gs=(b,k)=>num(gp(S[b],`items.${it.id}.${k}`));
   const per=Object.fromEntries(BARS.map(([b])=>[b,{sold:g(b,"sold"),tkt:g(b,"tkt")}]));
-  const sold=BARS.reduce((a,[b])=>a+per[b].sold,0),tkt=BARS.reduce((a,[b])=>a+per[b].tkt,0);
+  per.d1={sold:g("d","sold1"),tkt:g("d","tkt1")};per.d2={sold:g("d","sold2"),tkt:g("d","tkt2")};   // どぶ漬け 1F・2F
+  const sold=[...BARS.map(([b])=>b),"d1","d2"].reduce((a,b)=>a+per[b].sold,0),tkt=[...BARS.map(([b])=>b),"d1","d2"].reduce((a,b)=>a+per[b].tkt,0);
   const stock=Object.fromEntries(PREP.map(([k])=>[k,BARS.reduce((a,[b])=>a+(k.startsWith("add")?sumExpr(gp(S[b],`items.${it.id}.${k}`)):gs(b,k)),0)]));
   if(it.stock){const rs=BARS.map(([b])=>remCalc(S[b],it.id));stock["rem.cs"]=rs.reduce((a,r)=>a+r.cs,0);stock["rem.pcs"]=rs.reduce((a,r)=>a+r.pcs,0)}
   if(it.free&&!it.name&&!sold&&!tkt)continue;
-  const a1=(per.o.sold+per.i.sold)*it.price,a2=per.f.sold*it.price;
-  sales+=sold*it.price;f1+=a1;f2+=a2;fo+=per.o.sold*it.price;fi+=per.i.sold*it.price;rows.push({it,per,sold,tkt,stock,amount:sold*it.price,a1,a2});
+  const a1=(per.o.sold+per.i.sold+per.d1.sold)*it.price,a2=(per.f.sold+per.d2.sold)*it.price;
+  sales+=sold*it.price;f1+=a1;f2+=a2;fo+=per.o.sold*it.price;fi+=per.i.sold*it.price;fd+=(per.d1.sold+per.d2.sold)*it.price;rows.push({it,per,sold,tkt,stock,amount:sold*it.price,a1,a2});
  }
  const goods=goodsOK().reduce((a,[,g])=>a+num(g.price)*sumExpr(g.qty),0);
- return{rows,sales,f1,f2,fo,fi,goods,cloak:(sumExpr(S.m.cloak?.cash)+sumExpr(S.m.cloak?.epay))*700};
+ return{rows,sales,f1,f2,fo,fi,fd,goods,cloak:(sumExpr(S.m.cloak?.cash)+sumExpr(S.m.cloak?.epay))*700};
 }
 function calc(){
  const d=$("#date").value;$("#dow").textContent=d?"日月火水木金土"[new Date(d+"T00:00").getDay()]:"";
  {const seen=new Set();for(const role of Object.values(S.m.staff||{}))for(const v of Object.values(role||{})){const k=String(v||"").normalize("NFKC").replace(/\s+/g,"").toLowerCase();if(k)seen.add(k)}
   $("#staffCount").textContent=seen.size?`合計 ${seen.size}名（同じ名前は1名）`:""}
  goodsRows().forEach(([id,g])=>{const e=document.querySelector(`[data-g="${id}"]`);if(e)e.textContent=yen(num(g.price)*sumExpr(g.qty))});
- const vb=BARS.find(([b])=>b===view);
+ const vb=BARSD.find(([b])=>b===view);
  for(const it of allItems())if(it.stock)for(const[b]of BARS){const r=remCalc(S[b],it.id);
   for(const k of ["cs","pcs"]){const el=document.querySelector(`[data-r="${it.id}.${b}.${k}"]`);if(el){el.textContent=r[k];el.classList.toggle("neg",r[k]<0)}}
   const cv=document.querySelector(`[data-cv="${it.id}.${b}"]`);if(cv){const c=gp(S[b],`items.${it.id}.carried`);cv.textContent=c?`仕込は前回（${String(c).slice(4,6)}/${String(c).slice(6,8)}${c.length>8?" "+({p1:"1部",p2:"2部",day:"昼公演",night:"夜公演",late:"深夜"}[c.split("_")[1]]||""):""}）の残から`:""}}
@@ -612,7 +626,7 @@ function calc(){
   st("pcGen",gc+ge);st("pcWhite",gw);st("pcTotal",gc+ge+gw+gb);
   {const E=epDrink(),el=$("#epDrink");if(el){el.textContent=E.has?yen(E.dr):"—";el.classList.toggle("neg",E.has&&E.dr<0)}
    st("epDrinkNote",E.has?`TOTAL ${yen(E.et)} − 入場 ${yen(E.ch)} − グッズ ${yen(E.gd)} − クローク ${yen(E.ck)}`+(E.dr<0?"　マイナスです。入力を確認してください":""):"電子決済 TOTAL を入れると計算します")}
-  {const cb=S.m.cashBy||{},sm=k=>["c","o","i","f"].reduce((a,d)=>a+num(cb[d]?.[k]),0);st("cashStartT",yen(sm("start")));st("cashEndT",yen(sm("end")))}
+  {const cb=S.m.cashBy||{},sm=k=>["c","o","i","f","d"].reduce((a,d)=>a+num(cb[d]?.[k]),0);st("cashStartT",yen(sm("start")));st("cashEndT",yen(sm("end")))}
   document.querySelectorAll("[data-ca]").forEach(e=>{const n=sumExpr(G[e.dataset.ca]);e.textContent=n?yen(n*cp):""});
   st("chargeHead",`チャージ（${yen(cp)}/人）`);
   document.querySelectorAll("[data-pr]").forEach(e=>{const it=ITEMS.find(x=>x.id===e.dataset.pr);if(it)e.textContent=yen(effPrice(it))})}
@@ -623,15 +637,15 @@ function calc(){
   for(const k of ["cs","pcs"]){const el=document.querySelector(`[data-rt="${r.it.id}.${k}"]`);if(el)el.textContent=r.stock["rem."+k]??""}
   const e=document.querySelector(`[data-s="${r.it.id}"]`);if(e)e.innerHTML=`販売 <b>${r.sold}</b> ／ <b>${yen(r.amount)}</b>`;
  }
- {const gm=goodsMissing().length;$("#summary").innerHTML=`<div class="dstat">${DONE_L.map(([v,l])=>{const z=stateOf(v);return`<span>${l}</span><span class="${z.st}">${esc(z.tx)}</span>`}).join("")}</div>`+(gm?`<div class="kv warn"><span>入力途中の商品があります（${gm}件）。グッズ売上に入れていません</span><b></b></div>`:"")+(()=>{const U=unknownGoods();return U.length?`<div class="kv warn"><span>ショップに無い商品があります：${esc(U.map(([,g])=>[g.no,g.name].filter(Boolean).join(" ")).join("、"))}</span><b></b></div>`:""})()+T.rows.map(r=>`<div class="kv"><span>${esc(r.it.name||"（名称なし）")} <span class="num" style="color:var(--mute)">外${r.per.o.sold}・中${r.per.i.sold}・2F${r.per.f.sold}${r.it.tkt?" ／ 引換"+r.tkt:""}</span></span><b class="yen">${yen(r.amount)}</b></div>`).join("")
-  +`<div class="kv"><span>外BAR売上</span><b class="yen">${yen(T.fo)}</b></div><div class="kv"><span>中BAR売上</span><b class="yen">${yen(T.fi)}</b></div><div class="kv"><span>1F売上（外＋中）</span><b class="yen">${yen(T.f1)}</b></div><div class="kv"><span>2F売上</span><b class="yen">${yen(T.f2)}</b></div><div class="kv big"><span>ドリンク売上 TOTAL</span><b class="yen">${yen(T.sales)}</b></div><div class="kv"><span>グッズ売上</span><b class="yen">${yen(T.goods)}</b></div><div class="kv"><span>クローク売上</span><b class="yen">${yen(T.cloak)}</b></div>`}
+ {const gm=goodsMissing().length;$("#summary").innerHTML=`<div class="dstat">${DONE_L.map(([v,l])=>{const z=stateOf(v);return`<span>${l}</span><span class="${z.st}">${esc(z.tx)}</span>`}).join("")}</div>`+(gm?`<div class="kv warn"><span>入力途中の商品があります（${gm}件）。グッズ売上に入れていません</span><b></b></div>`:"")+(()=>{const U=unknownGoods();return U.length?`<div class="kv warn"><span>ショップに無い商品があります：${esc(U.map(([,g])=>[g.no,g.name].filter(Boolean).join(" ")).join("、"))}</span><b></b></div>`:""})()+T.rows.map(r=>`<div class="kv"><span>${esc(r.it.name||"（名称なし）")} <span class="num" style="color:var(--mute)">外${r.per.o.sold}・中${r.per.i.sold}・2F${r.per.f.sold}${r.per.d1.sold||r.per.d2.sold?`・どぶ1F${r.per.d1.sold}・どぶ2F${r.per.d2.sold}`:""}${r.it.tkt?" ／ 引換"+r.tkt:""}</span></span><b class="yen">${yen(r.amount)}</b></div>`).join("")
+  +`<div class="kv"><span>外BAR売上</span><b class="yen">${yen(T.fo)}</b></div><div class="kv"><span>中BAR売上</span><b class="yen">${yen(T.fi)}</b></div><div class="kv"><span>どぶ漬け売上</span><b class="yen">${yen(T.fd)}</b></div><div class="kv"><span>1F売上（外＋中＋どぶ1F）</span><b class="yen">${yen(T.f1)}</b></div><div class="kv"><span>2F売上（2F＋どぶ2F）</span><b class="yen">${yen(T.f2)}</b></div><div class="kv big"><span>ドリンク売上 TOTAL</span><b class="yen">${yen(T.sales)}</b></div><div class="kv"><span>グッズ売上</span><b class="yen">${yen(T.goods)}</b></div><div class="kv"><span>クローク売上</span><b class="yen">${yen(T.cloak)}</b></div>`}
  if(view==="all")$("#barInfo").innerHTML=`ドリンク売上<b>${yen(T.sales)}</b>`;
 }
 function csv(){
  const T=totals(),q=v=>/[",\n]/.test(String(v))?`"${String(v).replace(/"/g,'""')}"`:v;
- const L=[["日付",$("#date").value,"部",$("#part").value||"","TITLE(I2)",S.m.title||""].map(q).join(","),"","■ ドリンク1F・2F売上2026（その日のシート）",["品目","ブロック","単価","1F外","1F中","1F計","2F","売上","メモ"].join(",")];
- T.rows.forEach(r=>L.push([r.it.name,r.it.cell||"未定",r.it.price,r.per.o.sold,r.per.i.sold,r.per.o.sold+r.per.i.sold,r.per.f.sold,r.amount,r.it.cell?"":"決まった列なし（要確認）"].map(q).join(",")));
- L.push(["1F売上",,,,,,,T.f1].join(","),["2F売上",,,,,,,T.f2].join(","),["TOTAL",,,,,,,T.sales].join(","),["電子決済ドリンク(AT27/28)",,,,,,,epDrink().dr].join(","),"","■ 2026drink（syncで入らない分）　仕込数・残数は本数換算。欄外メモは合計の右隣のセルに赤字で",["品目","仕込数(補充込み)","残数","DRINK付(引換)","欄外メモ(赤字)"].join(","));
+ const L=[["日付",$("#date").value,"部",$("#part").value||"","TITLE(I2)",S.m.title||""].map(q).join(","),"","■ ドリンク1F・2F売上2026（その日のシート）",["品目","ブロック","単価","1F外","1F中","どぶ1F","1F計","2F","どぶ2F","2F計","売上","メモ"].join(",")];
+ T.rows.forEach(r=>L.push([r.it.name,r.it.cell||"未定",r.it.price,r.per.o.sold,r.per.i.sold,r.per.d1.sold,r.per.o.sold+r.per.i.sold+r.per.d1.sold,r.per.f.sold,r.per.d2.sold,r.per.f.sold+r.per.d2.sold,r.amount,r.it.cell?"":"決まった列なし（要確認）"].map(q).join(",")));
+ L.push(["1F売上",,,,,,,,,,T.f1].join(","),["2F売上",,,,,,,,,,T.f2].join(","),["TOTAL",,,,,,,,,,T.sales].join(","),["電子決済ドリンク(AT27/28)",,,,,,,,,,epDrink().dr].join(","),"","■ 2026drink（syncで入らない分）　仕込数・残数は本数換算。欄外メモは合計の右隣のセルに赤字で",["品目","仕込数(補充込み)","残数","DRINK付(引換)","欄外メモ(赤字)"].join(","));
  T.rows.filter(r=>r.it.stock||r.it.tkt).forEach(r=>{
   const n=caseN(r.it.id),pc=(cs,pcs)=>n>0?cs*n+pcs:(cs?`${cs}C/S+${pcs}`:pcs);
   const addN=n>0?r.stock["add.cs"]*n+r.stock["add.pcs"]:r.stock["add.pcs"];const addOk=n>0||!r.stock["add.cs"];
@@ -680,12 +694,12 @@ function carry(){
 function load(){
  lastDP=[$("#date").value,$("#part").value];goodsChecked=false;
  openAdd.clear();
- unsubs.forEach(u=>u());unsubs=[];key=keyFor();S={m:{},o:{},i:{},f:{},s:S.s||{}};gotMain=false;autoFilled=false;gotBar={};prev=null;loadSched(key);loadPrev(key);
- for(const d of ["m","o","i","f"]){exists[d]=false;pend[d]={};pkeys[d]=new Set()}
+ unsubs.forEach(u=>u());unsubs=[];key=keyFor();S={m:{},o:{},i:{},f:{},d:{},s:S.s||{}};gotMain=false;autoFilled=false;gotBar={};prev=null;loadSched(key);loadPrev(key);
+ for(const d of ["m","o","i","f","d"]){exists[d]=false;pend[d]={};pkeys[d]=new Set()}
  if(!db){try{const v=localStorage.getItem("drinkform_"+key);if(v)S=Object.assign(S,JSON.parse(v))}catch(e){}build();return}
  build();status("読み込み中…");
  const to=setTimeout(()=>status("つながるまで待っています…","err"),10000);
- for(const d of ["m","o","i","f"]){
+ for(const d of ["m","o","i","f","d"]){
   unsubs.push(refOf(d).onSnapshot(snap=>{
    clearTimeout(to);exists[d]=snap.exists;const inc=snap.exists?structuredClone(snap.data()):{};
    for(const p of pkeys[d]||[])sp(inc,p,gp(S[d],p));
@@ -755,7 +769,7 @@ $("#logout").onclick=async e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dat
 let lastDP=["",""];
 $("#date").onchange=$("#part").onchange=async()=>{if(!checkGoods("日付・公演を切り替えられません")){$("#date").value=lastDP[0];$("#part").value=lastDP[1];return}await flushAll();load()};
 $("#showCsv").onclick=()=>show("売上管理 反映用（CSV）",csv());
-$("#showJson").onclick=()=>show("入力データ（JSON）",JSON.stringify({date:$("#date").value,part:$("#part").value,main:S.m,bars:{外BAR:S.o,中BAR:S.i,"2FBAR":S.f}},null,1));
+$("#showJson").onclick=()=>show("入力データ（JSON）",JSON.stringify({date:$("#date").value,part:$("#part").value,main:S.m,bars:{外BAR:S.o,中BAR:S.i,"2FBAR":S.f,どぶ漬け:S.d}},null,1));
 $("#dlgClose").onclick=()=>$("#dlg").close();
 $("#dlgCopy").onclick=async()=>{try{await navigator.clipboard.writeText($("#dlgB pre").textContent);$("#dlgCopy").textContent="コピーしました"}catch(x){$("#dlgCopy").textContent="長押しで選択してください"}setTimeout(()=>$("#dlgCopy").textContent="コピー",1800)};
 $("#openList").onclick=async()=>{
