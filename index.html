@@ -155,7 +155,7 @@ nav a{border-radius:99px!important}
 .seg button[data-bar=i]{background:#dcdcdc;color:#333}
 .seg button[data-bar=f]{background:#c4c4c4;color:#333}
 .qty.dobu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.t.dobut{margin-top:8px}.t.dobut th:first-child{text-align:left;font-weight:500}
-.seg button[data-bar=d]{background:#b5b5b5;color:#333}.seg button[data-bar=all]{background:#a6a6a6;color:#333}
+.seg button[data-bar=d]{background:#b5b5b5;color:#333}.seg button[data-dobuadd]{background:#fff;color:#555;font-size:22px;font-weight:400}.seg button[data-bar=all]{background:#a6a6a6;color:#333}
 #barSeg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}#barSeg button:nth-child(5){border-right:0}#barSeg button[data-bar=all]{grid-column:1/-1;border-right:0;border-top:1px solid var(--line)}
 .seg button[aria-pressed=true]{background:#e4007f!important;color:#fff!important}
 .staff b{background:#e6e6e6!important;border-color:#e6e6e6!important;color:#333!important}
@@ -322,6 +322,8 @@ const GASDB=(()=>{
 const BARS=[["o","外BAR"],["i","中BAR"],["f","2FBAR"]];
 const BARSD=[...BARS,["d","どぶ漬け"]];   // どぶ漬け：缶ビール・水と追加品目を1F／2Fに分けて販売
 const DOBU=["can","w_costco","w_enomoto"];
+const dobuOn=()=>!!(S.m?.dobu||S.d?.signer||Object.keys(S.d?.items||{}).length);   // ＋を押した公演だけどぶ漬けを出す
+const barsD=()=>dobuOn()?BARSD:BARS;
 const ITEMS=[
  {id:"beer",name:"ビール",price:700,tkt:1,map:"Budweiser",cell:"B4"},
  {id:"can",name:"缶ビール",price:700,tkt:1,stock:1,map:"Budweiser(缶)",cell:"Q4"},
@@ -435,7 +437,7 @@ function itemHTML(it){
   return `<div class="item"><div class="ihead">${itemHead(it)}${it.free?`<button type="button" class="sm" data-rmx="${it.id}">削除</button>`:""}</div><div class="body">${it.stock?stockInputs(b,it):""}<div class="qty"><div><label>販売</label><input inputmode="tel" class="num" data-k="${b}:items.${it.id}.sold"></div>${it.tkt?`<div><label>引換（チケット）</label><input inputmode="tel" class="num" data-k="${b}:items.${it.id}.tkt"></div>`:""}</div></div></div>`;
  }
  const row=(k,lb,cls)=>`<tr class="${cls||""}"><td class="lb">${lb}</td>${BARS.map(([b])=>`<td><input inputmode="tel" class="num" data-k="${b}:items.${it.id}.${k}"></td>`).join("")}<td class="tot num" data-t="${it.id}.${k}"></td></tr>`;
- return `<div class="item"><div class="ihead">${itemHead(it)}${it.stock&&!showAdd(it.id,BARS.map(x=>x[0]))?`<button type="button" class="sm" data-openadd="${it.id}">＋補充</button>`:it.stock&&!hasAdd(it.id,BARS.map(x=>x[0]))?`<button type="button" class="sm" data-closeadd="${it.id}">補充を閉じる</button>`:""}${it.stock&&isOwner?`<label class="csz">入数<input class="num" inputmode="numeric" data-k="s:caseSize.${it.id}" placeholder="—"></label>`:""}<span class="sum" data-s="${it.id}"></span>${it.free?`<button type="button" class="sm" data-rmx="${it.id}">削除</button>`:""}</div><div class="body"><table class="t"><tr><th></th>${BARS.map(([,l])=>`<th>${l}</th>`).join("")}<th>計</th></tr>${it.stock?PREP.slice(0,showAdd(it.id,BARS.map(x=>x[0]))?4:2).map(([k,l])=>row(k,l)).join("")+[["cs","残 C/S"],["pcs","残 PCS"]].map(([k,l])=>`<tr><td class="lb">${l}</td>${BARS.map(([b])=>`<td class="ro2 num" data-r="${it.id}.${b}.${k}"></td>`).join("")}<td class="tot num" data-rt="${it.id}.${k}"></td></tr>`).join(""):""}${row("sold","販売",it.stock?"sep":"")}${it.tkt?row("tkt","引換"):""}</table>${dobuOK(it)?dobuTable(it):""}</div></div>`;
+ return `<div class="item"><div class="ihead">${itemHead(it)}${it.stock&&!showAdd(it.id,BARS.map(x=>x[0]))?`<button type="button" class="sm" data-openadd="${it.id}">＋補充</button>`:it.stock&&!hasAdd(it.id,BARS.map(x=>x[0]))?`<button type="button" class="sm" data-closeadd="${it.id}">補充を閉じる</button>`:""}${it.stock&&isOwner?`<label class="csz">入数<input class="num" inputmode="numeric" data-k="s:caseSize.${it.id}" placeholder="—"></label>`:""}<span class="sum" data-s="${it.id}"></span>${it.free?`<button type="button" class="sm" data-rmx="${it.id}">削除</button>`:""}</div><div class="body"><table class="t"><tr><th></th>${BARS.map(([,l])=>`<th>${l}</th>`).join("")}<th>計</th></tr>${it.stock?PREP.slice(0,showAdd(it.id,BARS.map(x=>x[0]))?4:2).map(([k,l])=>row(k,l)).join("")+[["cs","残 C/S"],["pcs","残 PCS"]].map(([k,l])=>`<tr><td class="lb">${l}</td>${BARS.map(([b])=>`<td class="ro2 num" data-r="${it.id}.${b}.${k}"></td>`).join("")}<td class="tot num" data-rt="${it.id}.${k}"></td></tr>`).join(""):""}${row("sold","販売",it.stock?"sep":"")}${it.tkt?row("tkt","引換"):""}</table>${dobuOK(it)&&dobuOn()?dobuTable(it):""}</div></div>`;
 }
 function goodsHTML([id,g]){
  const p=prodOf(g),sizes=p?.sizes||[],sale=!!g.sale,fix=!!p&&!sale;
@@ -534,27 +536,28 @@ function showSug(gid,q){const b=document.querySelector(`[data-gsug="${gid}"]`);i
 function hideSug(){document.querySelectorAll("[data-gsug]").forEach(b=>b.hidden=true)}
 document.addEventListener("focusout",e=>{if(e.target.classList?.contains("gname2"))setTimeout(()=>{if(!document.activeElement?.closest?.(".gsug"))hideSug()},250)});
 
-function structure(){return JSON.stringify([view,isOwner,priceOpen?"o":priceChanged(),allItems().filter(x=>x.stock).map(x=>showAdd(x.id,view==="all"?BARS.map(y=>y[0]):view?[view]:[])),extras().map(x=>x.id),goodsRows().map(g=>g[0]+(g[1].sale?"s":"")),STAFF.map(([r])=>staffN(r)),staffRoles().map(x=>x.id+staffN(x.id)),products.length])}
+function structure(){return JSON.stringify([view,isOwner,dobuOn(),priceOpen?"o":priceChanged(),allItems().filter(x=>x.stock).map(x=>showAdd(x.id,view==="all"?BARS.map(y=>y[0]):view?[view]:[])),extras().map(x=>x.id),goodsRows().map(g=>g[0]+(g[1].sale?"s":"")),STAFF.map(([r])=>staffN(r)),staffRoles().map(x=>x.id+staffN(x.id)),products.length])}
 function build(){
- $("#barSeg").innerHTML=[["c","チャージ"]].concat(BARSD,[["all","全体"]]).map(([b,l])=>`<button type="button" data-bar="${b}" aria-pressed="${view===b}">${l}</button>`).join("");
+ if(view==="d"&&gotMain&&gotBar.d&&!dobuOn()){view=null;try{localStorage.removeItem("drinkform_bar")}catch(x){}}   // どぶ漬けを出していない公演では担当を選び直す
+ $("#barSeg").innerHTML=[["c","チャージ"]].concat(dobuOn()?BARSD:[...BARS,["+","＋"]],[["all","全体"]]).map(([b,l])=>b==="+"?`<button type="button" data-dobuadd="1" aria-label="どぶ漬けの担当を出す">＋</button>`:`<button type="button" data-bar="${b}" aria-pressed="${view===b}">${l}</button>`).join("");
  document.querySelectorAll(".ownerOnly").forEach(e=>e.hidden=!isOwner);
  const vb=BARSD.find(([b])=>b===view);
- $("#signers").innerHTML=view==="all"?`<div class="g4" style="grid-template-columns:repeat(5,minmax(0,1fr))"><div><label>チャージ</label><input data-k="m:signerCharge"></div>${BARSD.map(([b,l])=>`<div><label>${l}</label><input data-k="${b}:signer"></div>`).join("")}</div>`
+ $("#signers").innerHTML=view==="all"?`<div class="g4" style="grid-template-columns:repeat(${barsD().length+1},minmax(0,1fr))"><div><label>チャージ</label><input data-k="m:signerCharge"></div>${barsD().map(([b,l])=>`<div><label>${l}</label><input data-k="${b}:signer"></div>`).join("")}</div>`
   :"";
  {const al=view==="all";$("#s-basic").hidden=!al;const nb=document.querySelector('nav a[href="#s-basic"]');if(nb)nb.hidden=!al}
  $("#s-cloak").hidden=!(view==="f"||view==="all");
  $("#s-price").hidden=view!=="all";
  $("#s-price").innerHTML=view!=="all"?"":!priceOpen?`<div class="pad"><button type="button" class="sm" data-price="open" style="width:100%">基本料金変更${priceChanged()?"（変更あり）":""}</button></div>`:`<h2>この公演の料金</h2><div class="pad"><div class="g4"><div><label>チャージ</label><input class="yen" inputmode="numeric" data-k="m:price.charge" placeholder="600"></div>${ITEMS.map(it=>`<div><label>${esc(it.name)}</label><input class="yen" inputmode="numeric" data-k="m:price.items.${it.id}" placeholder="${it.price}"></div>`).join("")}</div><p class="hint">空欄はいつもの料金です（薄い数字）。0円の日は「0」と入れてください。</p><button type="button" class="sm mt" data-price="close" style="width:100%">閉じる</button></div>`;
  $("#epTotalBox").hidden=$("#epDrinkBox").hidden=view!=="all";
- {const D4=[["c","チャージ"],["o","外BAR"],["i","中BAR"],["f","2FBAR"],["d","どぶ漬け"]],inp=(d,k)=>`<input class="yen" inputmode="numeric" data-k="m:cashBy.${d}.${k}">`;
+ {const D4=[["c","チャージ"],["o","外BAR"],["i","中BAR"],["f","2FBAR"],...(dobuOn()?[["d","どぶ漬け"]]:[])],inp=(d,k)=>`<input class="yen" inputmode="numeric" data-k="m:cashBy.${d}.${k}">`;
   $("#cashBox").innerHTML=!view?"":view==="all"?`<table class="t"><tr><th></th><th>開始金額 ¥</th><th>現金終了金額 ¥</th></tr>${D4.map(([d,l])=>`<tr><td class="lb">${l}</td><td>${inp(d,"start")}</td><td>${inp(d,"end")}</td></tr>`).join("")}<tr class="sep"><td class="lb">合計</td><td class="tot yen" id="cashStartT"></td><td class="tot yen" id="cashEndT"></td></tr></table>`:`<div class="g2"><div><label>開始金額 ¥</label>${inp(view,"start")}</div><div><label>現金終了金額 ¥</label>${inp(view,"end")}</div></div>`}
  $("#s-drink").hidden=$("#s-extra").hidden=view==="c";
- $("#notesBox").innerHTML=!view?`<p class="hint" style="margin:0">担当を選ぶと入力できます。</p>`:(view==="all"?[["a","全体"],["c","チャージ"],...BARSD]:[[view]]).map(([b,l])=>`${l?`<label class="mt">${l}</label>`:""}<textarea data-k="m:notes.${b}" aria-label="その他連絡${l?"（"+l+"）":""}"></textarea>`).join("");
+ $("#notesBox").innerHTML=!view?`<p class="hint" style="margin:0">担当を選ぶと入力できます。</p>`:(view==="all"?[["a","全体"],["c","チャージ"],...barsD()]:[[view]]).map(([b,l])=>`${l?`<label class="mt">${l}</label>`:""}<textarea data-k="m:notes.${b}" aria-label="その他連絡${l?"（"+l+"）":""}"></textarea>`).join("");
  {const g2=view==="f"||view==="all";$("#s-goods").hidden=!g2;const na=document.querySelector('nav a[href="#s-goods"]');if(na)na.hidden=!g2}
  $("#signerTop").innerHTML=vb?`<input data-k="${view}:signer" placeholder="記入者サイン" aria-label="記入者サイン（${vb[1]}）">`:view==="c"?`<input data-k="m:signerCharge" placeholder="記入者サイン" aria-label="記入者サイン（チャージ）">`:view==="all"?`<input data-k="m:signerAll" placeholder="記入者サイン" aria-label="記入者サイン（全体）">`:"";
  $("#staff").innerHTML=STAFF.map(([r,l])=>`<div class="staff"><b>${l}</b><div class="names">${Array.from({length:staffN(r)},(_,i)=>`<input data-k="m:staff.${r}.${i}" placeholder="名前" aria-label="${l}${i+1}">`).join("")}<button type="button" class="plus" data-addstaff="${r}" aria-label="${l}を追加">＋</button></div></div>`).join("")
   +staffRoles().map(({id})=>`<div class="staff"><div class="srolebox"><input class="srole" data-k="m:staffRoles.${id}.name" placeholder="項目名" aria-label="追加した項目の名前"><button type="button" class="sm srm" data-rmrole="${id}">削除</button></div><div class="names">${Array.from({length:staffN(id)},(_,i)=>`<input data-k="m:staff.${id}.${i}" placeholder="名前" aria-label="追加項目${i+1}">`).join("")}<button type="button" class="plus" data-addstaff="${id}" aria-label="名前の欄を追加">＋</button></div></div>`).join("");
- $("#drinkSub").textContent=view==="d"?"どぶ漬け の数を入力（1F・2F）":vb?vb[1]+" の数を入力":view==="all"?"外BAR / 中BAR / 2FBAR / どぶ漬け":"";
+ $("#drinkSub").textContent=view==="d"?"どぶ漬け の数を入力（1F・2F）":vb?vb[1]+" の数を入力":view==="all"?(dobuOn()?"外BAR / 中BAR / 2FBAR / どぶ漬け":"外BAR / 中BAR / 2FBAR"):"";
  $("#drinks").innerHTML=view?(view==="all"?ITEMS.map(itemHTML).join(""):view==="d"?DOBU.map(id=>dobuHTML(ITEMS.find(x=>x.id===id))).join(""):ITEMS.map(it=>{const pr=PAIRS.find(p=>p[0]===it.id);if(pr)return `<div class="pair">${itemHTML(it)}${itemHTML(ITEMS.find(x=>x.id===pr[1]))}</div>`;return PAIRS.some(p=>p[1]===it.id)?"":itemHTML(it)}).join("")):`<p class="pad" style="margin:0">上の「外BAR／中BAR／2FBAR」から自分の担当を選んでください。</p>`;
  const ex=extras();$("#extras").innerHTML=!view||view==="c"?`<p class="hint" style="padding:0 12px">担当を選ぶと入力できます。</p>`:ex.length?ex.map(view==="d"?dobuHTML:itemHTML).join(""):`<p class="hint" style="padding:0 12px">追加した品目はありません。</p>`;
  $("#addItemBox").hidden=!view;
@@ -588,7 +591,7 @@ async function renderWho(){
  const box=$("#who");box.textContent="";
  const wl=document.createElement("div");wl.className="wl";
  {const sc=String(S.m?.signerCharge||"").trim();const sp=document.createElement("span");sp.textContent="チャージ："+(sc||"—");if(!sc)sp.className="none";wl.append(sp)}
- for(const[d,l]of BARSD){const sg=String(S[d]?.signer||"").trim(),t=S[d]?.lastAt;
+ for(const[d,l]of barsD()){const sg=String(S[d]?.signer||"").trim(),t=S[d]?.lastAt;
   const sp=document.createElement("span");sp.textContent=`${l}：${sg||"—"}`+(t?`（最終 ${hm(t)}）`:"");if(!sg)sp.className="none";wl.append(sp)}
  if(String(S.m?.signerAll||"").trim()){const sp=document.createElement("span");sp.textContent="全体："+String(S.m.signerAll).trim();wl.append(sp)}
  if(S.m?.lastAt){const sp=document.createElement("span");sp.textContent=`共通欄 最終 ${hm(S.m.lastAt)}`;wl.append(sp)}
@@ -638,8 +641,8 @@ function calc(){
   for(const k of ["cs","pcs"]){const el=document.querySelector(`[data-rt="${r.it.id}.${k}"]`);if(el)el.textContent=r.stock["rem."+k]??""}
   const e=document.querySelector(`[data-s="${r.it.id}"]`);if(e)e.innerHTML=`販売 <b>${r.sold}</b> ／ <b>${yen(r.amount)}</b>`;
  }
- {const gm=goodsMissing().length;$("#summary").innerHTML=`<div class="dstat">${DONE_L.map(([v,l])=>{const z=stateOf(v);return`<span>${l}</span><span class="${z.st}">${esc(z.tx)}</span>`}).join("")}</div>`+(gm?`<div class="kv warn"><span>入力途中の商品があります（${gm}件）。グッズ売上に入れていません</span><b></b></div>`:"")+(()=>{const U=unknownGoods();return U.length?`<div class="kv warn"><span>ショップに無い商品があります：${esc(U.map(([,g])=>[g.no,g.name].filter(Boolean).join(" ")).join("、"))}</span><b></b></div>`:""})()+T.rows.map(r=>`<div class="kv"><span>${esc(r.it.name||"（名称なし）")} <span class="num" style="color:var(--mute)">外${r.per.o.sold}・中${r.per.i.sold}・2F${r.per.f.sold}${r.per.d1.sold||r.per.d2.sold?`・どぶ1F${r.per.d1.sold}・どぶ2F${r.per.d2.sold}`:""}${r.it.tkt?" ／ 引換"+r.tkt:""}</span></span><b class="yen">${yen(r.amount)}</b></div>`).join("")
-  +`<div class="kv"><span>外BAR売上</span><b class="yen">${yen(T.fo)}</b></div><div class="kv"><span>中BAR売上</span><b class="yen">${yen(T.fi)}</b></div><div class="kv"><span>どぶ漬け売上</span><b class="yen">${yen(T.fd)}</b></div><div class="kv"><span>1F売上（外＋中＋どぶ1F）</span><b class="yen">${yen(T.f1)}</b></div><div class="kv"><span>2F売上（2F＋どぶ2F）</span><b class="yen">${yen(T.f2)}</b></div><div class="kv big"><span>ドリンク売上 TOTAL</span><b class="yen">${yen(T.sales)}</b></div><div class="kv"><span>グッズ売上</span><b class="yen">${yen(T.goods)}</b></div><div class="kv"><span>クローク売上</span><b class="yen">${yen(T.cloak)}</b></div>`}
+ {const gm=goodsMissing().length;$("#summary").innerHTML=`<div class="dstat">${DONE_L.filter(([v])=>v!=="d"||dobuOn()).map(([v,l])=>{const z=stateOf(v);return`<span>${l}</span><span class="${z.st}">${esc(z.tx)}</span>`}).join("")}</div>`+(gm?`<div class="kv warn"><span>入力途中の商品があります（${gm}件）。グッズ売上に入れていません</span><b></b></div>`:"")+(()=>{const U=unknownGoods();return U.length?`<div class="kv warn"><span>ショップに無い商品があります：${esc(U.map(([,g])=>[g.no,g.name].filter(Boolean).join(" ")).join("、"))}</span><b></b></div>`:""})()+T.rows.map(r=>`<div class="kv"><span>${esc(r.it.name||"（名称なし）")} <span class="num" style="color:var(--mute)">外${r.per.o.sold}・中${r.per.i.sold}・2F${r.per.f.sold}${r.per.d1.sold||r.per.d2.sold?`・どぶ1F${r.per.d1.sold}・どぶ2F${r.per.d2.sold}`:""}${r.it.tkt?" ／ 引換"+r.tkt:""}</span></span><b class="yen">${yen(r.amount)}</b></div>`).join("")
+  +`<div class="kv"><span>外BAR売上</span><b class="yen">${yen(T.fo)}</b></div><div class="kv"><span>中BAR売上</span><b class="yen">${yen(T.fi)}</b></div>${dobuOn()?`<div class="kv"><span>どぶ漬け売上</span><b class="yen">${yen(T.fd)}</b></div>`:""}<div class="kv"><span>1F売上${dobuOn()?"（外＋中＋どぶ1F）":"（外＋中）"}</span><b class="yen">${yen(T.f1)}</b></div><div class="kv"><span>2F売上${dobuOn()?"（2F＋どぶ2F）":""}</span><b class="yen">${yen(T.f2)}</b></div><div class="kv big"><span>ドリンク売上 TOTAL</span><b class="yen">${yen(T.sales)}</b></div><div class="kv"><span>グッズ売上</span><b class="yen">${yen(T.goods)}</b></div><div class="kv"><span>クローク売上</span><b class="yen">${yen(T.cloak)}</b></div>`}
  if(view==="all")$("#barInfo").innerHTML=`ドリンク売上<b>${yen(T.sales)}</b>`;
 }
 function csv(){
@@ -741,6 +744,7 @@ document.addEventListener("click",async e=>{
  else if(ds.addstaff){write(`m:staffN.${ds.addstaff}`,staffN(ds.addstaff)+1);build()}
  else if(ds.rmx){if(t.dataset.sure){write(`m:extra.${ds.rmx}`,null);build()}else{t.dataset.sure=1;t.textContent="本当に削除"}}
  else if(ds.clr){doClr(ds.clr)}
+ else if(ds.dobuadd){if(!isOwner&&S.m?.locked)return;if(!confirm("この公演に「どぶ漬け」の担当を出しますか？"))return;write("m:dobu",true);flush("m");view="d";try{localStorage.setItem("drinkform_bar",view)}catch(x){}build();carry()}
  else if(ds.pick){const p=products.find(x=>x.id===ds.pid);if(p)pickProduct(ds.pick,p)}
  else if(ds.gsale){const gid=ds.gsale,on=ds.v==="1",g=S.m.goods?.[gid];if(!g||!!g.sale===on)return;ensureSign(`m:goods.${gid}.sale`);if(!isOwner&&S.m?.locked)return;
   write(`m:goods.${gid}.sale`,on?true:null);if(!on){const p=prodOf(g);if(p)write(`m:goods.${gid}.price`,p.price?String(p.price):"")}
