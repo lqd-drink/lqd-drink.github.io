@@ -41,6 +41,7 @@ textarea{min-height:100px;resize:vertical}
 .staff{display:grid;grid-template-columns:5.6em minmax(0,1fr);gap:8px;align-items:start;margin-bottom:8px}
 .staff b{font-size:13px;background:var(--cell);padding:12px 4px;text-align:center}
 .staff .names{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.srolebox{display:flex;flex-direction:column;gap:4px}.srolebox .srole{min-height:44px;font-size:12px;text-align:center;padding:4px 2px;background:#e6e6e6!important;border-color:#e6e6e6!important;color:#333}.srolebox .srole::placeholder{color:#888}.srolebox .srm{min-height:0;font-size:11px;padding:3px 0}
 .staff .plus{min-height:44px;padding:0;font-size:20px;border-color:var(--line)}
 .item{border-top:1.5px solid var(--rule)}.item:first-child{border-top:0}
 .ihead{display:flex;align-items:baseline;gap:8px;padding:10px 12px 6px;flex-wrap:wrap}
@@ -204,7 +205,7 @@ body.test header{border-bottom:3px solid #ff9f1c}
 
  <section id="s-price" hidden></section>
 
- <section id="s-staff"><h2>スタッフ配置 <small id="staffCount"></small></h2><div class="pad" id="staff"></div></section>
+ <section id="s-staff"><h2>スタッフ配置 <small id="staffCount"></small></h2><div class="pad" id="staff"></div><button class="add" type="button" id="addRole">＋ 項目を追加</button></section>
 
  <section id="s-entry"><h2>入場 <small id="entryNote"></small></h2><div class="pad">
   <label id="chargeHead">チャージ（¥600/人）</label>
@@ -365,6 +366,7 @@ const epDrink=()=>{const et=num(S.m.epay?.total),ch=sumExpr(S.m.guest?.epayN)*ch
 const chargePrice=()=>isSet(gp(S.m,"price.charge"))?num(gp(S.m,"price.charge")):600;
 const allItems=()=>ITEMS.map(it=>({...it,price:effPrice(it)})).concat(extras());
 const goodsRows=()=>Object.entries(S.m.goods||{}).filter(([,g])=>g).sort((a,b)=>(a[1].order||0)-(b[1].order||0));
+const staffRoles=()=>Object.entries(S.m.staffRoles||{}).filter(([,x])=>x).sort((a,b)=>(a[1].order||0)-(b[1].order||0)).map(([id,x])=>({id,...x}));   // その公演だけ追加した項目
 const staffN=r=>Math.max(3,num(gp(S.m,"staffN."+r)));
 
 function status(t,c){const s=$("#status");s.textContent=t;s.className=c||""}
@@ -513,7 +515,7 @@ function showSug(gid,q){const b=document.querySelector(`[data-gsug="${gid}"]`);i
 function hideSug(){document.querySelectorAll("[data-gsug]").forEach(b=>b.hidden=true)}
 document.addEventListener("focusout",e=>{if(e.target.classList?.contains("gname2"))setTimeout(()=>{if(!document.activeElement?.closest?.(".gsug"))hideSug()},250)});
 
-function structure(){return JSON.stringify([view,isOwner,priceOpen?"o":priceChanged(),allItems().filter(x=>x.stock).map(x=>showAdd(x.id,view==="all"?BARS.map(y=>y[0]):view?[view]:[])),extras().map(x=>x.id),goodsRows().map(g=>g[0]+(g[1].sale?"s":"")),STAFF.map(([r])=>staffN(r)),products.length])}
+function structure(){return JSON.stringify([view,isOwner,priceOpen?"o":priceChanged(),allItems().filter(x=>x.stock).map(x=>showAdd(x.id,view==="all"?BARS.map(y=>y[0]):view?[view]:[])),extras().map(x=>x.id),goodsRows().map(g=>g[0]+(g[1].sale?"s":"")),STAFF.map(([r])=>staffN(r)),staffRoles().map(x=>x.id+staffN(x.id)),products.length])}
 function build(){
  $("#barSeg").innerHTML=[["c","チャージ"]].concat(BARS,[["all","全体"]]).map(([b,l])=>`<button type="button" data-bar="${b}" aria-pressed="${view===b}">${l}</button>`).join("");
  document.querySelectorAll(".ownerOnly").forEach(e=>e.hidden=!isOwner);
@@ -531,7 +533,8 @@ function build(){
  $("#notesBox").innerHTML=!view?`<p class="hint" style="margin:0">担当を選ぶと入力できます。</p>`:(view==="all"?[["a","全体"],["c","チャージ"],...BARS]:[[view]]).map(([b,l])=>`${l?`<label class="mt">${l}</label>`:""}<textarea data-k="m:notes.${b}" aria-label="その他連絡${l?"（"+l+"）":""}"></textarea>`).join("");
  {const g2=view==="f"||view==="all";$("#s-goods").hidden=!g2;const na=document.querySelector('nav a[href="#s-goods"]');if(na)na.hidden=!g2}
  $("#signerTop").innerHTML=vb?`<input data-k="${view}:signer" placeholder="記入者サイン" aria-label="記入者サイン（${vb[1]}）">`:view==="c"?`<input data-k="m:signerCharge" placeholder="記入者サイン" aria-label="記入者サイン（チャージ）">`:view==="all"?`<input data-k="m:signerAll" placeholder="記入者サイン" aria-label="記入者サイン（全体）">`:"";
- $("#staff").innerHTML=STAFF.map(([r,l])=>`<div class="staff"><b>${l}</b><div class="names">${Array.from({length:staffN(r)},(_,i)=>`<input data-k="m:staff.${r}.${i}" placeholder="名前" aria-label="${l}${i+1}">`).join("")}<button type="button" class="plus" data-addstaff="${r}" aria-label="${l}を追加">＋</button></div></div>`).join("");
+ $("#staff").innerHTML=STAFF.map(([r,l])=>`<div class="staff"><b>${l}</b><div class="names">${Array.from({length:staffN(r)},(_,i)=>`<input data-k="m:staff.${r}.${i}" placeholder="名前" aria-label="${l}${i+1}">`).join("")}<button type="button" class="plus" data-addstaff="${r}" aria-label="${l}を追加">＋</button></div></div>`).join("")
+  +staffRoles().map(({id})=>`<div class="staff"><div class="srolebox"><input class="srole" data-k="m:staffRoles.${id}.name" placeholder="項目名" aria-label="追加した項目の名前"><button type="button" class="sm srm" data-rmrole="${id}">削除</button></div><div class="names">${Array.from({length:staffN(id)},(_,i)=>`<input data-k="m:staff.${id}.${i}" placeholder="名前" aria-label="追加項目${i+1}">`).join("")}<button type="button" class="plus" data-addstaff="${id}" aria-label="名前の欄を追加">＋</button></div></div>`).join("");
  $("#drinkSub").textContent=vb?vb[1]+" の数を入力":view==="all"?"外BAR / 中BAR / 2FBAR":"";
  $("#drinks").innerHTML=view?(view==="all"?ITEMS.map(itemHTML).join(""):ITEMS.map(it=>{const pr=PAIRS.find(p=>p[0]===it.id);if(pr)return `<div class="pair">${itemHTML(it)}${itemHTML(ITEMS.find(x=>x.id===pr[1]))}</div>`;return PAIRS.some(p=>p[1]===it.id)?"":itemHTML(it)}).join("")):`<p class="pad" style="margin:0">上の「外BAR／中BAR／2FBAR」から自分の担当を選んでください。</p>`;
  const ex=extras();$("#extras").innerHTML=!view||view==="c"?`<p class="hint" style="padding:0 12px">担当を選ぶと入力できます。</p>`:ex.length?ex.map(itemHTML).join(""):`<p class="hint" style="padding:0 12px">追加した品目はありません。</p>`;
@@ -713,6 +716,7 @@ document.addEventListener("click",async e=>{
    write(`${b}:items.${ds.closeadd}.add.cs`,"");write(`${b}:items.${ds.closeadd}.add.pcs`,"")}
   openAdd.delete(ds.closeadd);build()}
  else if(ds.price){priceOpen=ds.price==="open";build()}
+ else if(ds.rmrole){if(t.dataset.sure){const r=ds.rmrole;write(`m:staffRoles.${r}`,null);write(`m:staff.${r}`,null);write(`m:staffN.${r}`,null);build()}else{t.dataset.sure=1;t.textContent="本当に削除"}}
  else if(ds.addstaff){write(`m:staffN.${ds.addstaff}`,staffN(ds.addstaff)+1);build()}
  else if(ds.rmx){if(t.dataset.sure){write(`m:extra.${ds.rmx}`,null);build()}else{t.dataset.sure=1;t.textContent="本当に削除"}}
  else if(ds.clr){doClr(ds.clr)}
@@ -735,6 +739,7 @@ $("#addItem").onclick=()=>{
  $("#newName").value="";$("#newPrice").value="";msg.textContent=`「${name}」を追加しました（ほかのBARにも出ます）`;build();
 };
 $("#newName").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("#newPrice").focus()}});
+$("#addRole").onclick=()=>{const id="r"+uid();ensureSign(`m:staffRoles.${id}`);write(`m:staffRoles.${id}`,{order:Date.now()});build();document.querySelector(`[data-k="m:staffRoles.${id}.name"]`)?.focus()};
 $("#addGoods").onclick=()=>{const id="g"+uid();write(`m:goods.${id}`,{order:Date.now()});build();document.querySelector(`[data-gno="${id}"]`)?.focus()};
 addEventListener("resize",()=>fitNames());
 $("#saveNow").onclick=()=>finish();
