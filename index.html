@@ -155,7 +155,8 @@ nav a{border-radius:99px!important}
 .seg button[data-bar=i]{background:#dcdcdc;color:#333}
 .seg button[data-bar=f]{background:#c4c4c4;color:#333}
 .qty.dobu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.t.dobut{margin-top:8px}.t.dobut th:first-child{text-align:left;font-weight:500}
-.seg button[data-bar=d]{background:#b5b5b5;color:#333}.seg button[data-dobuadd]{background:#fff;color:#555;font-size:22px;font-weight:400}.seg button[data-bar=all]{background:#a6a6a6;color:#333}
+.seg button[data-bar=d]{background:#b5b5b5;color:#333}.seg button[data-dobuadd]{background:#fff;color:#555;font-size:22px;font-weight:400}.seg button[data-dobuadd]:disabled{color:#ccc;opacity:1}
+#dobuRm{text-align:right}#dobuRm button{margin-top:6px;font-size:12px;padding:4px 12px;border:1px solid var(--line);border-radius:99px!important;background:#fff;color:#555;min-height:0}.seg button[data-bar=all]{background:#a6a6a6;color:#333}
 #barSeg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}#barSeg button:nth-child(5){border-right:0}#barSeg button[data-bar=all]{grid-column:1/-1;border-right:0;border-top:1px solid var(--line)}
 .seg button[aria-pressed=true]{background:#e4007f!important;color:#fff!important}
 .staff b{background:#e6e6e6!important;border-color:#e6e6e6!important;color:#333!important}
@@ -200,7 +201,7 @@ header input,header select,#dow{height:44px!important;min-height:44px!important;
  </div>
  
  <div class="mt"><div class="hrow" style="flex-wrap:nowrap"><input id="title" data-k="m:title" autocomplete="off" placeholder="公演名（TITLE）" aria-label="公演名（TITLE）" style="flex:1 1 auto"><select id="part" style="flex:0 0 7.6em;width:7.6em" aria-label="部"><option value="">通常公演</option><option>1部</option><option>2部</option><option>昼公演</option><option>夜公演</option><option>深夜</option></select></div><p class="hint" id="schedHint" style="margin-top:3px;font-size:11px"></p></div>
- <div class="seg" id="barSeg" role="group" aria-label="担当"></div>
+ <div class="seg" id="barSeg" role="group" aria-label="担当"></div><div id="dobuRm"></div>
  <div class="who" id="who"></div>
  <p id="signGate" hidden>記入者サインを入れると入力できます</p>
  <div id="lockRow" class="ownerOnly" hidden style="margin-top:8px"><button type="button" id="lockBtn" class="sm" style="width:100%"></button></div>
@@ -322,8 +323,10 @@ const GASDB=(()=>{
 const BARS=[["o","外BAR"],["i","中BAR"],["f","2FBAR"]];
 const BARSD=[...BARS,["d","どぶ漬け"]];   // どぶ漬け：缶ビール・水と追加品目を1F／2Fに分けて販売
 const DOBU=["can","w_costco","w_enomoto"];
-const dobuOn=()=>!!(S.m?.dobu||S.d?.signer||Object.keys(S.d?.items||{}).length);   // ＋を押した公演だけどぶ漬けを出す
+const dobuOn=()=>!!(S.m?.dobu||dobuData());   // ＋を押した公演だけどぶ漬けを出す
 const barsD=()=>dobuOn()?BARSD:BARS;
+const dobuData=()=>Object.values(S.d?.items||{}).some(x=>x&&Object.values(x).some(v=>String(v??"").trim()))||Object.values(S.m?.cashBy?.d||{}).some(v=>String(v??"").trim())||String(S.m?.notes?.d||"").trim();
+const canDobu=()=>isOwner||view==="all";   // どぶ漬けを出す・なくすのは全体担当と今井さんだけ
 const ITEMS=[
  {id:"beer",name:"ビール",price:700,tkt:1,map:"Budweiser",cell:"B4"},
  {id:"can",name:"缶ビール",price:700,tkt:1,stock:1,map:"Budweiser(缶)",cell:"Q4"},
@@ -536,10 +539,11 @@ function showSug(gid,q){const b=document.querySelector(`[data-gsug="${gid}"]`);i
 function hideSug(){document.querySelectorAll("[data-gsug]").forEach(b=>b.hidden=true)}
 document.addEventListener("focusout",e=>{if(e.target.classList?.contains("gname2"))setTimeout(()=>{if(!document.activeElement?.closest?.(".gsug"))hideSug()},250)});
 
-function structure(){return JSON.stringify([view,isOwner,dobuOn(),priceOpen?"o":priceChanged(),allItems().filter(x=>x.stock).map(x=>showAdd(x.id,view==="all"?BARS.map(y=>y[0]):view?[view]:[])),extras().map(x=>x.id),goodsRows().map(g=>g[0]+(g[1].sale?"s":"")),STAFF.map(([r])=>staffN(r)),staffRoles().map(x=>x.id+staffN(x.id)),products.length])}
+function structure(){return JSON.stringify([view,isOwner,dobuOn(),!!dobuData(),priceOpen?"o":priceChanged(),allItems().filter(x=>x.stock).map(x=>showAdd(x.id,view==="all"?BARS.map(y=>y[0]):view?[view]:[])),extras().map(x=>x.id),goodsRows().map(g=>g[0]+(g[1].sale?"s":"")),STAFF.map(([r])=>staffN(r)),staffRoles().map(x=>x.id+staffN(x.id)),products.length])}
 function build(){
  if(view==="d"&&gotMain&&gotBar.d&&!dobuOn()){view=null;try{localStorage.removeItem("drinkform_bar")}catch(x){}}   // どぶ漬けを出していない公演では担当を選び直す
- $("#barSeg").innerHTML=[["c","チャージ"]].concat(dobuOn()?BARSD:[...BARS,["+","＋"]],[["all","全体"]]).map(([b,l])=>b==="+"?`<button type="button" data-dobuadd="1" aria-label="どぶ漬けの担当を出す">＋</button>`:`<button type="button" data-bar="${b}" aria-pressed="${view===b}">${l}</button>`).join("");
+ $("#dobuRm").innerHTML=dobuOn()&&canDobu()&&!dobuData()?`<button type="button" data-doburm="1">どぶ漬けをなくす</button>`:"";
+ $("#barSeg").innerHTML=[["c","チャージ"]].concat(dobuOn()?BARSD:[...BARS,["+","＋"]],[["all","全体"]]).map(([b,l])=>b==="+"?`<button type="button" data-dobuadd="1" aria-label="どぶ漬けの担当を出す"${canDobu()?"":` disabled title="どぶ漬けは全体担当が出します"`}>＋</button>`:`<button type="button" data-bar="${b}" aria-pressed="${view===b}">${l}</button>`).join("");
  document.querySelectorAll(".ownerOnly").forEach(e=>e.hidden=!isOwner);
  const vb=BARSD.find(([b])=>b===view);
  $("#signers").innerHTML=view==="all"?`<div class="g4" style="grid-template-columns:repeat(${barsD().length+1},minmax(0,1fr))"><div><label>チャージ</label><input data-k="m:signerCharge"></div>${barsD().map(([b,l])=>`<div><label>${l}</label><input data-k="${b}:signer"></div>`).join("")}</div>`
@@ -744,7 +748,9 @@ document.addEventListener("click",async e=>{
  else if(ds.addstaff){write(`m:staffN.${ds.addstaff}`,staffN(ds.addstaff)+1);build()}
  else if(ds.rmx){if(t.dataset.sure){write(`m:extra.${ds.rmx}`,null);build()}else{t.dataset.sure=1;t.textContent="本当に削除"}}
  else if(ds.clr){doClr(ds.clr)}
- else if(ds.dobuadd){if(!isOwner&&S.m?.locked)return;if(!confirm("この公演に「どぶ漬け」の担当を出しますか？"))return;write("m:dobu",true);flush("m");view="d";try{localStorage.setItem("drinkform_bar",view)}catch(x){}build();carry()}
+ else if(ds.dobuadd){if(!canDobu()||(!isOwner&&S.m?.locked))return;if(!confirm("この公演は「どぶ漬け」で販売しますか？\n（どぶ漬けがない公演では「キャンセル」を押してください）"))return;write("m:dobu",true);flush("m");view="d";try{localStorage.setItem("drinkform_bar",view)}catch(x){}build();carry()}
+ else if(ds.doburm){if(!canDobu()||dobuData()||(!isOwner&&S.m?.locked))return;if(!confirm("この公演のどぶ漬けをなくしますか？"))return;
+  write("m:dobu",null);write("m:done.d",null);if(S.d?.signer)write("d:signer",null);flush("m");flush("d");if(view==="d")view=null;build()}
  else if(ds.pick){const p=products.find(x=>x.id===ds.pid);if(p)pickProduct(ds.pick,p)}
  else if(ds.gsale){const gid=ds.gsale,on=ds.v==="1",g=S.m.goods?.[gid];if(!g||!!g.sale===on)return;ensureSign(`m:goods.${gid}.sale`);if(!isOwner&&S.m?.locked)return;
   write(`m:goods.${gid}.sale`,on?true:null);if(!on){const p=prodOf(g);if(p)write(`m:goods.${gid}.price`,p.price?String(p.price):"")}
