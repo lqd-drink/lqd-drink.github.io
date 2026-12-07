@@ -325,7 +325,7 @@ const BARSD=[...BARS,["d","どぶ漬け"]];   // どぶ漬け：缶ビール・�
 const DOBU=["can","w_costco","w_enomoto"];
 const dobuOn=()=>!!(S.m?.dobu||dobuData());   // ＋を押した公演だけどぶ漬けを出す
 const barsD=()=>dobuOn()?BARSD:BARS;
-const dobuData=()=>Object.values(S.d?.items||{}).some(x=>x&&Object.values(x).some(v=>String(v??"").trim()))||Object.values(S.m?.cashBy?.d||{}).some(v=>String(v??"").trim())||String(S.m?.notes?.d||"").trim();
+const dobuData=()=>Object.values(S.d?.items||{}).some(x=>x&&Object.values(x).some(v=>String(v??"").trim()))||Object.values(S.m?.cashBy?.d||{}).some(v=>String(v??"").trim())||String(S.m?.notes?.d||"").trim()||Object.values(S.m?.staff?.dobu||{}).some(v=>String(v??"").trim());
 const canDobu=()=>isOwner||view==="all";   // どぶ漬けをなくすのは全体担当と今井さんだけ（出すのは誰でも、確認つき）
 const ITEMS=[
  {id:"beer",name:"ビール",price:700,tkt:1,map:"Budweiser",cell:"B4"},
@@ -340,6 +340,7 @@ const ITEMS=[
  {id:"nuts",name:"ナッツ",price:300,tkt:0,map:"ミックスナッツ",cell:"AF12"}
 ];
 const STAFF=[["gai","外BAR"],["f2","2FBAR"],["naka","中BAR"],["charge","チャージ"],["keibi","警備"],["mogiri","もぎり"],["dticket","ドリンクチケット"],["bouka","防火"]];
+const staffList=()=>dobuOn()?[...STAFF.slice(0,3),["dobu","どぶ漬け"],...STAFF.slice(3)]:STAFF;   // どぶ漬けを出した公演はスタッフ配置にも出す
 const PAIRS=[["whisky","nuts"],["chandon","moet"]];
 const PREP=[["prep.cs","仕込 C/S"],["prep.pcs","仕込 PCS"],["add.cs","補充 C/S"],["add.pcs","補充 PCS"]];
 const openAdd=new Set();
@@ -539,7 +540,7 @@ function showSug(gid,q){const b=document.querySelector(`[data-gsug="${gid}"]`);i
 function hideSug(){document.querySelectorAll("[data-gsug]").forEach(b=>b.hidden=true)}
 document.addEventListener("focusout",e=>{if(e.target.classList?.contains("gname2"))setTimeout(()=>{if(!document.activeElement?.closest?.(".gsug"))hideSug()},250)});
 
-function structure(){return JSON.stringify([view,isOwner,dobuOn(),!!dobuData(),priceOpen?"o":priceChanged(),allItems().filter(x=>x.stock).map(x=>showAdd(x.id,view==="all"?BARS.map(y=>y[0]):view?[view]:[])),extras().map(x=>x.id),goodsRows().map(g=>g[0]+(g[1].sale?"s":"")),STAFF.map(([r])=>staffN(r)),staffRoles().map(x=>x.id+staffN(x.id)),products.length])}
+function structure(){return JSON.stringify([view,isOwner,dobuOn(),!!dobuData(),priceOpen?"o":priceChanged(),allItems().filter(x=>x.stock).map(x=>showAdd(x.id,view==="all"?BARS.map(y=>y[0]):view?[view]:[])),extras().map(x=>x.id),goodsRows().map(g=>g[0]+(g[1].sale?"s":"")),staffList().map(([r])=>staffN(r)),staffRoles().map(x=>x.id+staffN(x.id)),products.length])}
 function build(){
  if(view==="d"&&gotMain&&gotBar.d&&!dobuOn()){view=null;try{localStorage.removeItem("drinkform_bar")}catch(x){}}   // どぶ漬けを出していない公演では担当を選び直す
  $("#dobuRm").innerHTML=dobuOn()&&canDobu()&&!dobuData()?`<button type="button" data-doburm="1">どぶ漬けをなくす</button>`:"";
@@ -560,7 +561,7 @@ function build(){
  $("#notesBox").innerHTML=!view?`<p class="hint" style="margin:0">担当を選ぶと入力できます。</p>`:(view==="all"?[["a","全体"],["c","チャージ"],...barsD()]:[[view]]).map(([b,l])=>`${l?`<label class="mt">${l}</label>`:""}<textarea data-k="m:notes.${b}" aria-label="その他連絡${l?"（"+l+"）":""}"></textarea>`).join("");
  {const g2=view==="f"||view==="all";$("#s-goods").hidden=!g2;const na=document.querySelector('nav a[href="#s-goods"]');if(na)na.hidden=!g2}
  $("#signerTop").innerHTML=vb?`<input data-k="${view}:signer" placeholder="記入者サイン" aria-label="記入者サイン（${vb[1]}）">`:view==="c"?`<input data-k="m:signerCharge" placeholder="記入者サイン" aria-label="記入者サイン（チャージ）">`:view==="all"?`<input data-k="m:signerAll" placeholder="記入者サイン" aria-label="記入者サイン（全体）">`:"";
- $("#staff").innerHTML=STAFF.map(([r,l])=>`<div class="staff"><b>${l}</b><div class="names">${Array.from({length:staffN(r)},(_,i)=>`<input data-k="m:staff.${r}.${i}" placeholder="名前" aria-label="${l}${i+1}">`).join("")}<button type="button" class="plus" data-addstaff="${r}" aria-label="${l}を追加">＋</button></div></div>`).join("")
+ $("#staff").innerHTML=staffList().map(([r,l])=>`<div class="staff"><b>${l}</b><div class="names">${Array.from({length:staffN(r)},(_,i)=>`<input data-k="m:staff.${r}.${i}" placeholder="名前" aria-label="${l}${i+1}">`).join("")}<button type="button" class="plus" data-addstaff="${r}" aria-label="${l}を追加">＋</button></div></div>`).join("")
   +staffRoles().map(({id})=>`<div class="staff"><div class="srolebox"><input class="srole" data-k="m:staffRoles.${id}.name" placeholder="項目名" aria-label="追加した項目の名前"><button type="button" class="sm srm" data-rmrole="${id}">削除</button></div><div class="names">${Array.from({length:staffN(id)},(_,i)=>`<input data-k="m:staff.${id}.${i}" placeholder="名前" aria-label="追加項目${i+1}">`).join("")}<button type="button" class="plus" data-addstaff="${id}" aria-label="名前の欄を追加">＋</button></div></div>`).join("");
  $("#drinkSub").textContent=view==="d"?"どぶ漬け の数を入力（1F・2F）":vb?vb[1]+" の数を入力":view==="all"?(dobuOn()?"外BAR / 中BAR / 2FBAR / どぶ漬け":"外BAR / 中BAR / 2FBAR"):"";
  $("#drinks").innerHTML=view?(view==="all"?ITEMS.map(itemHTML).join(""):view==="d"?DOBU.map(id=>dobuHTML(ITEMS.find(x=>x.id===id))).join(""):ITEMS.map(it=>{const pr=PAIRS.find(p=>p[0]===it.id);if(pr)return `<div class="pair">${itemHTML(it)}${itemHTML(ITEMS.find(x=>x.id===pr[1]))}</div>`;return PAIRS.some(p=>p[1]===it.id)?"":itemHTML(it)}).join("")):`<p class="pad" style="margin:0">上の「外BAR／中BAR／2FBAR」から自分の担当を選んでください。</p>`;
