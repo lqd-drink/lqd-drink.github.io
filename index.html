@@ -555,9 +555,10 @@ function build(){
  $("#s-price").hidden=view!=="all";
  $("#s-price").innerHTML=view!=="all"?"":!priceOpen?`<div class="pad"><button type="button" class="sm" data-price="open" style="width:100%">基本料金変更${priceChanged()?"（変更あり）":""}</button></div>`:`<h2>この公演の料金</h2><div class="pad"><div class="g4"><div><label>チャージ</label><input class="yen" inputmode="numeric" data-k="m:price.charge" placeholder="600"></div>${ITEMS.map(it=>`<div><label>${esc(it.name)}</label><input class="yen" inputmode="numeric" data-k="m:price.items.${it.id}" placeholder="${it.price}"></div>`).join("")}</div><p class="hint">空欄はいつもの料金です（薄い数字）。0円の日は「0」と入れてください。</p><button type="button" class="sm mt" data-price="close" style="width:100%">閉じる</button></div>`;
  $("#epTotalBox").hidden=$("#epDrinkBox").hidden=view!=="all";
- {const D4=[["c","チャージ"],["o","外BAR"],["i","中BAR"],["f","2FBAR"],...(dobuOn()?[["d","どぶ漬け"]]:[])],inp=(d,k)=>`<input class="yen" inputmode="numeric" data-k="m:cashBy.${d}.${k}">`;
+ {const D4=[["o","外BAR"],["i","中BAR"],["f","2FBAR"],...(dobuOn()?[["d","どぶ漬け"]]:[])],inp=(d,k)=>`<input class="yen" inputmode="numeric" data-k="m:cashBy.${d}.${k}">`;
   $("#cashBox").innerHTML=!view?"":view==="all"?`<table class="t"><tr><th></th><th>開始金額 ¥</th><th>現金終了金額 ¥</th></tr>${D4.map(([d,l])=>`<tr><td class="lb">${l}</td><td>${inp(d,"start")}</td><td>${inp(d,"end")}</td></tr>`).join("")}<tr class="sep"><td class="lb">合計</td><td class="tot yen" id="cashStartT"></td><td class="tot yen" id="cashEndT"></td></tr></table>`:`<div class="g2"><div><label>開始金額 ¥</label>${inp(view,"start")}</div><div><label>現金終了金額 ¥</label>${inp(view,"end")}</div></div>`}
  $("#s-drink").hidden=$("#s-extra").hidden=view==="c";
+ {const nd=view==="c";$("#s-door").hidden=nd;const na=document.querySelector('nav a[href="#s-door"]');if(na)na.hidden=nd}   // チャージは精算なし
  $("#notesBox").innerHTML=!view?`<p class="hint" style="margin:0">担当を選ぶと入力できます。</p>`:(view==="all"?[["a","全体"],["c","チャージ"],...barsD()]:[[view]]).map(([b,l])=>`${l?`<label class="mt">${l}</label>`:""}<textarea data-k="m:notes.${b}" aria-label="その他連絡${l?"（"+l+"）":""}"></textarea>`).join("");
  {const g2=view==="f"||view==="all";$("#s-goods").hidden=!g2;const na=document.querySelector('nav a[href="#s-goods"]');if(na)na.hidden=!g2}
  $("#signerTop").innerHTML=vb?`<input data-k="${view}:signer" placeholder="記入者サイン" aria-label="記入者サイン（${vb[1]}）">`:view==="c"?`<input data-k="m:signerCharge" placeholder="記入者サイン" aria-label="記入者サイン（チャージ）">`:view==="all"?`<input data-k="m:signerAll" placeholder="記入者サイン" aria-label="記入者サイン（全体）">`:"";
@@ -636,17 +637,17 @@ function calc(){
   st("pcGen",gc+ge);st("pcWhite",gw);st("pcTotal",gc+ge+gw+gb);
   {const E=epDrink(),el=$("#epDrink");if(el){el.textContent=E.has?yen(E.dr):"—";el.classList.toggle("neg",E.has&&E.dr<0)}
    st("epDrinkNote",E.has?`TOTAL ${yen(E.et)} − 入場 ${yen(E.ch)} − グッズ ${yen(E.gd)} − クローク ${yen(E.ck)}`+(E.dr<0?"　マイナスです。入力を確認してください":""):"電子決済 TOTAL を入れると計算します")}
-  {const cb=S.m.cashBy||{},sm=k=>["c","o","i","f","d"].reduce((a,d)=>a+num(cb[d]?.[k]),0);st("cashStartT",yen(sm("start")));st("cashEndT",yen(sm("end")))}
+  {const cb=S.m.cashBy||{},sm=k=>["o","i","f","d"].reduce((a,d)=>a+num(cb[d]?.[k]),0);st("cashStartT",yen(sm("start")));st("cashEndT",yen(sm("end")))}
   document.querySelectorAll("[data-ca]").forEach(e=>{const n=sumExpr(G[e.dataset.ca]);e.textContent=n?yen(n*cp):""});
   st("chargeHead",`チャージ（${yen(cp)}/人）`);
   document.querySelectorAll("[data-pr]").forEach(e=>{const it=ITEMS.find(x=>x.id===e.dataset.pr);if(it)e.textContent=yen(effPrice(it))})}
- if(!isOwner)return;
  const T=totals();
- for(const r of T.rows){
+ for(const r of T.rows){   // 全体の表の「計」は誰の画面にも出す
   for(const k of ["sold","tkt",...PREP.map(x=>x[0])]){const el=document.querySelector(`[data-t="${r.it.id}.${k}"]`);if(el)el.textContent=k==="sold"?r.sold:k==="tkt"?r.tkt:r.stock[k]}
   for(const k of ["cs","pcs"]){const el=document.querySelector(`[data-rt="${r.it.id}.${k}"]`);if(el)el.textContent=r.stock["rem."+k]??""}
   const e=document.querySelector(`[data-s="${r.it.id}"]`);if(e)e.innerHTML=`販売 <b>${r.sold}</b> ／ <b>${yen(r.amount)}</b>`;
  }
+ if(!isOwner)return;
  {const gm=goodsMissing().length;$("#summary").innerHTML=`<div class="dstat">${DONE_L.filter(([v])=>v!=="d"||dobuOn()).map(([v,l])=>{const z=stateOf(v);return`<span>${l}</span><span class="${z.st}">${esc(z.tx)}</span>`}).join("")}</div>`+(gm?`<div class="kv warn"><span>入力途中の商品があります（${gm}件）。グッズ売上に入れていません</span><b></b></div>`:"")+(()=>{const U=unknownGoods();return U.length?`<div class="kv warn"><span>ショップに無い商品があります：${esc(U.map(([,g])=>[g.no,g.name].filter(Boolean).join(" ")).join("、"))}</span><b></b></div>`:""})()+T.rows.map(r=>`<div class="kv"><span>${esc(r.it.name||"（名称なし）")} <span class="num" style="color:var(--mute)">外${r.per.o.sold}・中${r.per.i.sold}・2F${r.per.f.sold}${r.per.d1.sold||r.per.d2.sold?`・どぶ1F${r.per.d1.sold}・どぶ2F${r.per.d2.sold}`:""}${r.it.tkt?" ／ 引換"+r.tkt:""}</span></span><b class="yen">${yen(r.amount)}</b></div>`).join("")
   +`<div class="kv"><span>外BAR売上</span><b class="yen">${yen(T.fo)}</b></div><div class="kv"><span>中BAR売上</span><b class="yen">${yen(T.fi)}</b></div>${dobuOn()?`<div class="kv"><span>どぶ漬け売上</span><b class="yen">${yen(T.fd)}</b></div>`:""}<div class="kv"><span>1F売上${dobuOn()?"（外＋中＋どぶ1F）":"（外＋中）"}</span><b class="yen">${yen(T.f1)}</b></div><div class="kv"><span>2F売上${dobuOn()?"（2F＋どぶ2F）":""}</span><b class="yen">${yen(T.f2)}</b></div><div class="kv big"><span>ドリンク売上 TOTAL</span><b class="yen">${yen(T.sales)}</b></div><div class="kv"><span>グッズ売上</span><b class="yen">${yen(T.goods)}</b></div><div class="kv"><span>クローク売上</span><b class="yen">${yen(T.cloak)}</b></div>`}
  if(view==="all")$("#barInfo").innerHTML=`ドリンク売上<b>${yen(T.sales)}</b>`;
