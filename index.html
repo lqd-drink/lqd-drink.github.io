@@ -184,6 +184,8 @@ main{padding-bottom:16px}#logoutBox{text-align:center;padding:4px 0 110px}#logou
 body.test header{border-bottom:3px solid #ff9f1c}
 body{background:rgb(255,250,240)!important}   /* 枠の外の地色 */
 #s-goods{background:#f9fdf1}#s-goods>h2{background:#edf6dc}   /* グッズ＝薄黄緑 */
+#s-price{background:#fff2f6}#s-price>h2{background:#fadbe5}#s-price input{background:#fff}   /* 基本料金変更＝薄ピンク */
+#s-staff.off input,#s-staff.off .srole{background:#f1f1f1!important;color:#555}#s-staff.off .plus,#s-staff.off .srm{visibility:hidden}#s-staff.off #addRole{display:none}
 #s-drink,#s-extra{background:#fff3e6}#s-drink>h2,#s-extra>h2{background:#fde2c2}#s-drink input,#s-extra input{background:#fff}   /* ドリンク＝薄オレンジ */
 </style></head><body>
 <div id="pinGate" hidden><div class="pinbox"><h1>ドリンク精算 入力</h1><p>暗証番号を入れてください</p><input id="pinIn" type="password" inputmode="numeric" autocomplete="off"><button type="button" class="pri" id="pinBtn">開く</button><p id="pinMsg"></p></div></div>
@@ -208,7 +210,7 @@ body{background:rgb(255,250,240)!important}   /* 枠の外の地色 */
 
  <section id="s-price" hidden></section>
 
- <section id="s-staff"><h2>スタッフ配置 <small id="staffCount"></small></h2><div class="pad" id="staff"></div><button class="add" type="button" id="addRole">＋ 項目を追加</button></section>
+ <section id="s-staff"><h2>スタッフ配置 <small id="staffCount"></small> <small id="staffNote"></small></h2><div class="pad" id="staff"></div><button class="add" type="button" id="addRole">＋ 項目を追加</button></section>
 
  <section id="s-entry"><h2>入場 <small id="entryNote"></small></h2><div class="pad">
   <label id="chargeHead">チャージ（¥600/人）</label>
@@ -557,7 +559,8 @@ function gate(){
  const msg=mine?"ロックされています":nov?"上の「外BAR／中BAR／2FBAR／全体」から担当を選ぶと入力できます":sign?"記入者サインを入れると入力できます":lk?(S.m?.reflectedAt?"Excel反映済み（"+new Date(S.m.reflectedAt).toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})+"）・ロック中":"ロック中：スタッフは修正できません"):"";
  const g=$("#signGate");g.textContent=msg;g.hidden=!msg;
  document.querySelectorAll("#signerTop input,#title").forEach(i=>i.disabled=mine||nov);
- {const ce=view==="c"||view==="all";document.querySelectorAll("#s-entry input").forEach(i=>i.disabled=!ce);$("#s-entry").classList.toggle("off",!ce);$("#entryNote").textContent=ce||!view?"":"チャージ担当が入力します"}
+ {const ce=view==="c"||view==="all";document.querySelectorAll("#s-entry input").forEach(i=>i.disabled=!ce);$("#s-entry").classList.toggle("off",!ce);
+  {const se=view==="all";document.querySelectorAll("#s-staff input,#s-staff .plus,#s-staff .srm,#addRole").forEach(i=>i.disabled=!se);$("#s-staff").classList.toggle("off",!se);$("#staffNote").textContent=se||!view?"":"全体担当が入力します"}$("#entryNote").textContent=ce||!view?"":"チャージ担当が入力します"}
  const lb=$("#lockBtn");if(lb){lb.textContent=lk?"ロックを解除する":"この公演をロックする";lb.style.background=lk?"#e4007f":"";lb.style.color=lk?"#fff":""}
 }
 function fill(){
