@@ -3,22 +3,22 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ドリンク精算 入力</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&family=Noto+Sans+JP:wght@300;400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@300;400;500;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: quiet, exact work tool for bar staff mid-show
    IDEA: the printed 精算書 — grey label cells, black rules, numbers in boxes
    PICTURE: the form itself; one card per item, the bar's own boxes large
-   COLOUR and TYPE: white paper, black ink, #e7e7e7 label grey, cobalt for actions; Inter Tight + Noto Sans JP
+   COLOUR and TYPE: white paper, black ink, #e7e7e7 label grey, cobalt for actions; Zen Kaku Gothic New
    LAYOUT: sticky header (date, weekday, part, which bar), chip nav, single column of cards */
 :root{color-scheme:light;--bg:#fff;--paper:#fff;--ink:#111;--mute:#6b6b6b;--cell:#ededed;--rule:#111;--line:#cfcfcf;--acc:#1240e0;--ok:#0a7a3a;--warn:#b3261e}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans JP","Inter Tight",system-ui,sans-serif;overflow-x:clip}
-.num,.yen{font-family:"Inter Tight","Noto Sans JP",sans-serif;font-variant-numeric:tabular-nums}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+.num,.yen{font-family:"Zen Kaku Gothic New",sans-serif;font-variant-numeric:tabular-nums}
 header{position:sticky;top:0;z-index:5;background:var(--paper);border-bottom:2px solid var(--rule);padding:10px max(4vw,12px) 8px}
 .hrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-h1{font:700 17px/1.2 "Inter Tight","Noto Sans JP";margin:0;flex:1 1 auto}
+h1{font:700 17px/1.2 "Zen Kaku Gothic New",sans-serif;margin:0;flex:1 1 auto}
 #status{font-size:13px;color:var(--mute);white-space:nowrap}#status.ok{color:var(--ok)}#status.err{color:var(--warn)}
-#dow{font:700 17px "Inter Tight","Noto Sans JP";min-width:2.6em;text-align:center}
+#dow{font:700 17px "Zen Kaku Gothic New",sans-serif;min-width:2.6em;text-align:center}
 .seg{display:flex;border:1.5px solid var(--rule);margin-top:8px}
 .seg button{flex:1;border:0;border-right:1px solid var(--line);min-height:42px;font-weight:700;background:var(--paper)}
 .seg button:last-child{border-right:0}.seg button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
@@ -26,7 +26,7 @@ nav{display:flex;gap:6px;overflow-x:auto;padding-top:8px;scrollbar-width:none}
 nav a{flex:none;font-size:13px;padding:6px 10px;border:1px solid var(--line);border-radius:99px;color:var(--ink);text-decoration:none;background:var(--paper)}
 main{max-width:760px;margin:0 auto;padding:12px max(3vw,10px) 110px}
 section{background:var(--paper);border:1.5px solid var(--rule);margin:0 0 14px;scroll-margin-top:170px}
-section>h2{font:700 15px/1.2 "Inter Tight","Noto Sans JP";margin:0;padding:11px 12px;background:var(--cell);border-bottom:1.5px solid var(--rule);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+section>h2{font:700 15px/1.2 "Zen Kaku Gothic New",sans-serif;margin:0;padding:11px 12px;background:var(--cell);border-bottom:1.5px solid var(--rule);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
 section>h2 small{font-weight:500;color:var(--mute);font-size:13px}
 .owner>h2{background:var(--ink);color:var(--paper)}.owner>h2 small{color:inherit;opacity:.75}
 .pad{padding:12px}
@@ -45,14 +45,14 @@ textarea{min-height:100px;resize:vertical}
 .staff .plus{min-height:44px;padding:0;font-size:20px;border-color:var(--line)}
 .item{border-top:1.5px solid var(--rule)}.item:first-child{border-top:0}
 .ihead{display:flex;align-items:baseline;gap:8px;padding:10px 12px 6px;flex-wrap:wrap}
-.ihead .nm{font-weight:700}.ihead .pr{font:500 14px "Inter Tight";color:var(--mute)}
-.ihead .sum{margin-left:auto;font-size:13px;color:var(--mute);white-space:nowrap}.ihead .sum b{color:var(--ink);font:700 15px "Inter Tight"}
+.ihead .nm{font-weight:700}.ihead .pr{font:500 14px "Zen Kaku Gothic New",sans-serif;color:var(--mute)}
+.ihead .sum{margin-left:auto;font-size:13px;color:var(--mute);white-space:nowrap}.ihead .sum b{color:var(--ink);font:700 15px "Zen Kaku Gothic New",sans-serif}
 .ihead input{width:auto;flex:1 1 8em;min-height:40px}.ihead input.p{flex:0 1 6.5em}
 .body{padding:0 12px 12px}
 .stk{background:var(--cell);padding:8px;margin-bottom:8px}.stk label{color:var(--ink)}
 .stk input{min-height:40px}
-.ro{min-height:40px;padding:8px 10px;border:1px dashed var(--rule);background:var(--paper);text-align:right;font:700 16px "Inter Tight"}
-.ro2{font:700 15px "Inter Tight";background:var(--cell);text-align:right!important;padding:0 8px!important;height:42px}
+.ro{min-height:40px;padding:8px 10px;border:1px dashed var(--rule);background:var(--paper);text-align:right;font:700 16px "Zen Kaku Gothic New",sans-serif}
+.ro2{font:700 15px "Zen Kaku Gothic New",sans-serif;background:var(--cell);text-align:right!important;padding:0 8px!important;height:42px}
 .neg{color:var(--warn)}
 #s-door{background:#eaf3fc}#s-door>h2{background:#cfe3f7}#s-door input,#s-door textarea{background:#fff}
 #s-goods{background:#fdf8dc}#s-goods>h2{background:#f7ecb0}#s-goods input,#s-goods select{background:#fff}#s-goods .add{background:transparent}
@@ -62,12 +62,12 @@ textarea{min-height:100px;resize:vertical}
 .addbtn{margin-top:8px;width:100%;background:transparent;border-style:dashed}
 .csz{display:flex;align-items:center;gap:4px;margin:0;font-size:12px;white-space:nowrap}.csz input{width:4.2em;min-height:34px;padding:4px 6px}
 .qty{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.qty input{font:700 20px "Inter Tight";text-align:right;min-height:52px}
+.qty input{font:700 20px "Zen Kaku Gothic New",sans-serif;text-align:right;min-height:52px}
 table{border-collapse:collapse;width:100%}
 .t th,.t td{border:1px solid var(--line);padding:0;text-align:center}
 .t th{font-size:12px;font-weight:500;background:var(--cell);padding:5px 2px;white-space:nowrap}
 .t td input{border:0;text-align:right;min-height:42px;padding:6px 8px}
-.t td.tot{font:700 15px "Inter Tight";padding:0 8px;text-align:right;white-space:nowrap;width:20%}
+.t td.tot{font:700 15px "Zen Kaku Gothic New",sans-serif;padding:0 8px;text-align:right;white-space:nowrap;width:20%}
 .t td.lb{font-size:12px;background:var(--cell);width:4.6em;white-space:nowrap}
 .t tr.sep td{border-top:2px solid var(--rule)}
 button{font:inherit;min-height:44px;padding:8px 14px;border:1.5px solid var(--rule);background:var(--paper);color:var(--ink);cursor:pointer}
@@ -81,10 +81,10 @@ button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
 .saleTag{display:inline-block;margin-left:6px;padding:0 6px;background:#c2185b;color:#fff;font-size:11px;font-weight:700;border-radius:3px}
 .goods .foot{display:flex;justify-content:space-between;align-items:center;margin-top:6px;gap:8px}
 .kv{display:grid;grid-template-columns:minmax(0,1fr) auto;border-top:1px solid var(--line);padding:9px 12px;gap:8px;align-items:baseline}
-.kv span{font-size:14px}.kv b{font:700 17px "Inter Tight";white-space:nowrap}.big b{font-size:26px}
+.kv span{font-size:14px}.kv b{font:700 17px "Zen Kaku Gothic New",sans-serif;white-space:nowrap}.big b{font-size:26px}
 .hint{font-size:13px;color:var(--mute);margin:6px 0 0}
 .bar{position:fixed;left:0;right:0;bottom:0;background:var(--paper);border-top:2px solid var(--rule);padding:8px max(4vw,12px) calc(8px + env(safe-area-inset-bottom));display:flex;gap:8px;align-items:center;z-index:5}
-.bar .t1{flex:1;font-size:13px;color:var(--mute)}.bar .t1 b{display:block;font:700 20px "Inter Tight";color:var(--ink)}
+.bar .t1{flex:1;font-size:13px;color:var(--mute)}.bar .t1 b{display:block;font:700 20px "Zen Kaku Gothic New",sans-serif;color:var(--ink)}
 dialog{border:2px solid var(--rule);background:var(--paper);color:var(--ink);width:min(92vw,640px);padding:0}
 dialog .pad{max-height:70vh;overflow:auto}
 pre{white-space:pre;overflow:auto;font-size:12px;background:var(--cell);padding:10px;margin:8px 0}
@@ -95,8 +95,8 @@ pre{white-space:pre;overflow:auto;font-size:12px;background:var(--cell);padding:
 
 /* thin & simple restyle */
 :root{--bg:#fff;--paper:#fff;--ink:#333;--mute:#8a8a8a;--cell:#f6f6f6;--rule:#e3e3e3;--line:#e3e3e3;--acc:#333}
-body{font-family:"Noto Sans JP","Lato",system-ui,sans-serif;font-weight:400;letter-spacing:.02em}
-.num,.yen,#dow,.ihead .pr,.ihead .sum b,.t td.tot,.qty input,.kv b,.ro,.ro2,.bar .t1 b{font-family:"Lato","Noto Sans JP",sans-serif}
+body{font-family:"Zen Kaku Gothic New",system-ui,sans-serif;font-weight:400;letter-spacing:.02em}
+.num,.yen,#dow,.ihead .pr,.ihead .sum b,.t td.tot,.qty input,.kv b,.ro,.ro2,.bar .t1 b{font-family:"Zen Kaku Gothic New",sans-serif}
 header{border-bottom:1px solid var(--rule);padding:14px max(4vw,14px) 10px}
 h1{font-weight:500;font-size:16px;letter-spacing:.08em}
 main{padding:18px max(4vw,14px) 120px}
@@ -170,11 +170,11 @@ nav a{border-radius:99px!important}
 .kv.warn span{color:#b3261e;font-weight:700}
 .clr{margin-left:auto;flex:none;align-self:center;min-height:0!important;font-size:12px!important;font-weight:400!important;padding:3px 12px!important;border:1px solid var(--line)!important;border-radius:99px!important;background:#fff!important;color:#555!important}
 #s-entry:not(.off) input[data-k="m:guest.black"]{border-color:transparent;border-radius:8px;color:#333;text-align:right}
-#s-entry input[data-k="m:guest.black"]{font:700 16px Lato,"Noto Sans JP",sans-serif;line-height:24px;text-align:right;min-height:0;height:42px;padding-top:8px;padding-bottom:8px;-webkit-appearance:none;appearance:none;box-shadow:none;margin:0}
+#s-entry input[data-k="m:guest.black"]{font:700 16px "Zen Kaku Gothic New",sans-serif;line-height:24px;text-align:right;min-height:0;height:42px;padding-top:8px;padding-bottom:8px;-webkit-appearance:none;appearance:none;box-shadow:none;margin:0}
 #s-entry .g4 .ro{height:42px;min-height:0;line-height:24px;padding-top:8px;padding-bottom:8px;box-sizing:border-box}
 .gsug{border:1px solid var(--line);border-top:0;background:#fff;max-height:280px;overflow-y:auto}.gsug button{display:block;width:100%;text-align:left;border:0!important;border-bottom:1px solid #eee!important;border-radius:0!important;background:#fff;padding:9px 10px;font-size:14px;font-weight:400;line-height:1.4;min-height:0;color:var(--ink)}.gsug button b{font-weight:700;margin-right:6px}.gsug button small{color:#888;margin-left:6px}
 #s-entry .amt{font-size:13px;color:#555;text-align:right;min-height:1.3em;margin-top:2px}#s-entry.off .ro{background:#f1f1f1;color:#555;border:1px solid var(--line)}.goods input[list]::-webkit-calendar-picker-indicator{display:none!important}
-.goods [data-g]{font-family:"Lato","Noto Sans JP",sans-serif;font-size:24px;font-weight:400;color:#111;white-space:nowrap}.goods [data-g]::before{content:"合計";font-size:12px;font-weight:400;color:#888;letter-spacing:.04em;margin-right:14px}
+.goods [data-g]{font-family:"Zen Kaku Gothic New",sans-serif;font-size:24px;font-weight:400;color:#111;white-space:nowrap}.goods [data-g]::before{content:"合計";font-size:12px;font-weight:400;color:#888;letter-spacing:.04em;margin-right:14px}
 .item.flash{background:#fff3c4;transition:background .3s}
 #pinGate{position:fixed;inset:0;z-index:50;background:#fff;display:flex;align-items:center;justify-content:center;padding:24px}
 #pinGate[hidden]{display:none!important}.pinbox{width:min(320px,100%);text-align:center}.pinbox h1{margin:0 0 16px}.pinbox p{color:#888;font-size:13px}
