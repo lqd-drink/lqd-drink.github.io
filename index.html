@@ -557,8 +557,8 @@ function build(){
  $("#s-price").hidden=view!=="all";
  $("#s-price").innerHTML=view!=="all"?"":!priceOpen?`<div class="pad"><button type="button" class="sm" data-price="open" style="width:100%">基本料金変更${priceChanged()?"（変更あり）":""}</button></div>`:`<h2>この公演の料金</h2><div class="pad"><div class="g4"><div><label>チャージ</label><input class="yen" inputmode="numeric" data-k="m:price.charge" placeholder="600"></div>${ITEMS.map(it=>`<div><label>${esc(it.name)}</label><input class="yen" inputmode="numeric" data-k="m:price.items.${it.id}" placeholder="${it.price}"></div>`).join("")}</div><p class="hint">空欄はいつもの料金です（薄い数字）。0円の日は「0」と入れてください。</p><button type="button" class="sm mt" data-price="close" style="width:100%">閉じる</button></div>`;
  $("#epTotalBox").hidden=$("#epDrinkBox").hidden=view!=="all";
- {const D4=[["o","外BAR"],["i","中BAR"],["f","2FBAR"],...(dobuOn()?[["d","どぶ漬け"]]:[])],inp=(d,k)=>`<input class="yen" inputmode="numeric" data-k="m:cashBy.${d}.${k}">`;
-  $("#cashBox").innerHTML=!view?"":view==="all"?`<table class="t"><tr><th></th><th>開始金額 ¥</th><th>現金終了金額 ¥</th></tr>${D4.map(([d,l])=>`<tr><td class="lb">${l}</td><td>${inp(d,"start")}</td><td>${inp(d,"end")}</td></tr>`).join("")}<tr class="sep"><td class="lb">合計</td><td class="tot yen" id="cashStartT"></td><td class="tot yen" id="cashEndT"></td></tr></table>`:`<div class="g2"><div><label>開始金額 ¥</label>${inp(view,"start")}</div><div><label>現金終了金額 ¥</label>${inp(view,"end")}</div></div>`}
+ {const inp=(d,k)=>`<input class="yen" inputmode="numeric" data-k="m:cashBy.${d}.${k}">`,tr=(d,l)=>`<tr><td class="lb">${l}</td><td>${inp(d,"start")}</td><td>${inp(d,"end")}</td></tr>`;   // 全体：チャージ・外BAR・中BAR・2FBAR（単体）＝合計−ほか、合計は2FBARが打った数
+  $("#cashBox").innerHTML=!view?"":view==="all"?`<table class="t"><tr><th></th><th>開始金額 ¥</th><th>現金終了金額 ¥</th></tr>${tr("c","チャージ")}${tr("o","外BAR")}${tr("i","中BAR")}<tr><td class="lb">2FBAR（単体）</td><td class="ro2 yen" id="cashF1S"></td><td class="ro2 yen" id="cashF1E"></td></tr>${dobuOn()?tr("d","どぶ漬け"):""}<tr class="sep"><td class="lb">合計</td><td>${inp("f","start")}</td><td>${inp("f","end")}</td></tr></table>`:`<div class="g2"><div><label>開始金額 ¥</label>${inp(view,"start")}</div><div><label>現金終了金額 ¥</label>${inp(view,"end")}</div></div>`}
  $("#s-drink").hidden=$("#s-extra").hidden=view==="c";
  {const nd=view==="c";$("#s-door").hidden=nd;const na=document.querySelector('nav a[href="#s-door"]');if(na)na.hidden=nd}   // チャージは精算なし
  $("#notesBox").innerHTML=!view?`<p class="hint" style="margin:0">担当を選ぶと入力できます。</p>`:(view==="all"?[["a","全体"],["c","チャージ"],...barsD()]:[[view]]).map(([b,l])=>`${l?`<label class="mt">${l}</label>`:""}<textarea data-k="m:notes.${b}" aria-label="その他連絡${l?"（"+l+"）":""}"></textarea>`).join("");
@@ -640,7 +640,7 @@ function calc(){
   st("pcGen",gc+ge);st("pcWhite",gw);st("pcTotal",gc+ge+gw+gb);
   {const E=epDrink(),el=$("#epDrink");if(el){el.textContent=E.has?yen(E.dr):"—";el.classList.toggle("neg",E.has&&E.dr<0)}
    st("epDrinkNote",E.has?`TOTAL ${yen(E.et)} − 入場 ${yen(E.ch)} − グッズ ${yen(E.gd)} − クローク ${yen(E.ck)}`+(E.dr<0?"　マイナスです。入力を確認してください":""):"電子決済 TOTAL を入れると計算します")}
-  {const cb=S.m.cashBy||{},sm=k=>["o","i","f","d"].reduce((a,d)=>a+num(cb[d]?.[k]),0);st("cashStartT",yen(sm("start")));st("cashEndT",yen(sm("end")))}
+  {const cb=S.m.cashBy||{};for(const[k,id]of[["start","cashF1S"],["end","cashF1E"]]){const e=document.getElementById(id);if(!e)continue;const has=isSet(cb.f?.[k]),v=num(cb.f?.[k])-["o","i","c","d"].reduce((a,d)=>a+num(cb[d]?.[k]),0);e.textContent=has?yen(v):"";e.classList.toggle("neg",has&&v<0)}}   // 2FBAR（単体）＝合計−外BAR−中BAR−チャージ−どぶ漬け
   document.querySelectorAll("[data-ca]").forEach(e=>{const n=sumExpr(G[e.dataset.ca]);e.textContent=n?yen(n*cp):""});
   st("chargeHead",`チャージ（${yen(cp)}/人）`);
   document.querySelectorAll("[data-pr]").forEach(e=>{const it=ITEMS.find(x=>x.id===e.dataset.pr);if(it)e.textContent=yen(effPrice(it))})}
@@ -723,7 +723,9 @@ function load(){
 }
 
 document.addEventListener("input",e=>{
- const k=e.target.dataset?.k;if(!k)return;ensureSign(k);write(k,e.target.value);if(/:signer(All|Charge)?$/.test(k)){if(e.target.closest("#signerTop")){mySign=e.target.value;try{localStorage.setItem("drinkform_sign",mySign)}catch(x){}}gate()}
+ const k=e.target.dataset?.k;if(!k)return;ensureSign(k);write(k,e.target.value);
+ if(k==="m:cashBy.c.start"){write("m:cashBy.c.end",e.target.value);const ee=document.querySelector('[data-k="m:cashBy.c.end"]');if(ee)ee.value=e.target.value}   /* チャージは開始金額をそのまま現金終了金額にも */
+ if(/:signer(All|Charge)?$/.test(k)){if(e.target.closest("#signerTop")){mySign=e.target.value;try{localStorage.setItem("drinkform_sign",mySign)}catch(x){}}gate()}
  if(e.target.classList.contains("gname2"))fitNames();if(goodsChecked&&/^m:goods\./.test(k))markGoods();
  if(e.target.dataset.gname){const gn=e.target.dataset.gname,g=S.m.goods?.[gn],row=document.querySelector(`.goods[data-gid="${gn}"]`);showSug(gn,e.target.value);
   if(g&&!pnz(g.no)&&row?.dataset.has!=="1"){const p=prodByName(e.target.value);   // 名前がショップの商品と一致したら、品番・価格なども入れる
