@@ -370,7 +370,8 @@ function ensureSign(k){if(!String(mySign).trim()||/:signer(All|Charge)?$/.test(k
 const split=k=>{const i=k.indexOf(":");return[k.slice(0,i),k.slice(i+1)]};
 const getV=k=>{const[d,p]=split(k);return gp(S[d],p)};
 const refOf=d=>d==="s"?db.doc("settings/items"):d==="m"?db.doc(RP+"/"+key):db.doc(`${RP}/${key}/bars/${d}`);
-const caseN=id=>num(gp(S.s,"caseSize."+id));
+const CASE0={can:24,w_costco:35,w_enomoto:24};   // 1ケースの本数（入数が未設定のときに使う）
+const caseN=id=>num(gp(S.s,"caseSize."+id))||CASE0[id]||0;
 function remCalc(o,id){const it=gp(o,"items."+id)||{},n=caseN(id);let cs=num(it.prep?.cs)+sumExpr(it.add?.cs),pcs=num(it.prep?.pcs)+sumExpr(it.add?.pcs)-sumExpr(it.sold)-sumExpr(it.tkt);
  if(n>0){const t=cs*n+pcs;cs=t<0?0:Math.floor(t/n);pcs=t<0?t:t-cs*n}return{cs,pcs}}
 const extras=()=>Object.entries(S.m.extra||{}).filter(([,x])=>x).sort((a,b)=>(a[1].order||0)-(b[1].order||0)).map(([id,x])=>({id,name:x.name||"",price:num(x.price),tkt:1,stock:1,free:1}));
@@ -616,6 +617,7 @@ function totals(){
   const sold=[...BARS.map(([b])=>b),"d1","d2"].reduce((a,b)=>a+per[b].sold,0),tkt=[...BARS.map(([b])=>b),"d1","d2"].reduce((a,b)=>a+per[b].tkt,0);
   const stock=Object.fromEntries(PREP.map(([k])=>[k,BARS.reduce((a,[b])=>a+(k.startsWith("add")?sumExpr(gp(S[b],`items.${it.id}.${k}`)):gs(b,k)),0)]));
   if(it.stock){const rs=BARS.map(([b])=>remCalc(S[b],it.id));stock["rem.cs"]=rs.reduce((a,r)=>a+r.cs,0);stock["rem.pcs"]=rs.reduce((a,r)=>a+r.pcs,0)}
+  {const n=caseN(it.id);if(it.stock&&n>0)for(const k of ["prep","add","rem"]){const t=stock[k+".cs"]*n+stock[k+".pcs"],cs=t<0?0:Math.floor(t/n);stock[k+".cs"]=cs;stock[k+".pcs"]=t<0?t:t-cs*n}}   // 計の列も入数でC/Sに繰り上げる（缶ビール24・水コストコ35・水エノモト24）
   if(it.free&&!it.name&&!sold&&!tkt)continue;
   const a1=(per.o.sold+per.i.sold+per.d1.sold)*it.price,a2=(per.f.sold+per.d2.sold)*it.price;
   sales+=sold*it.price;f1+=a1;f2+=a2;fo+=per.o.sold*it.price;fi+=per.i.sold*it.price;fd+=(per.d1.sold+per.d2.sold)*it.price;rows.push({it,per,sold,tkt,stock,amount:sold*it.price,a1,a2});
