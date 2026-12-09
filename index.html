@@ -355,6 +355,7 @@ const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const yen=n=>"¥"+Math.round(n||0).toLocaleString("ja-JP");
 const sumExpr=v=>{v=String(v??"").replace(/[０-９＋]/g,c=>c==="＋"?"+":String.fromCharCode(c.charCodeAt(0)-65248)).replace(/[^\d+]/g,"");return v?v.split("+").reduce((a,b)=>a+(parseInt(b,10)||0),0):0};
 const num=v=>parseInt(String(v??"").replace(/[^\d-]/g,""),10)||0;
+const isCash=k=>/^m:cashBy\./.test(k||""),cashRaw=v=>String(v??"").replace(/[^\d-]/g,""),cashFmt=v=>{const r=cashRaw(v);return /\d/.test(r)?(r.startsWith("-")?"-":"")+r.replace(/\D/g,"").replace(/^0+(?=\d)/,"").replace(/\B(?=(\d{3})+$)/g,","):r};   // 精算の金額は3桁カンマで表示（保存は数字だけ）
 const gp=(o,p)=>p.split(".").reduce((a,k)=>a==null?undefined:a[k],o);
 function sp(o,p,v){const ks=p.split(".");let a=o;ks.slice(0,-1).forEach(k=>{if(!a[k]||typeof a[k]!=="object")a[k]={};a=a[k]});a[ks.at(-1)]=v}
 function nest(p,v){const r={};sp(r,p,v);return r}
@@ -592,7 +593,7 @@ function gate(){
 }
 function fill(){
  document.querySelectorAll("[data-k]").forEach(el=>{
-  if(el===document.activeElement)return;const v=el.closest("#signerTop")?mySign:(getV(el.dataset.k)??"");if(el.value!==String(v))el.value=v});
+  if(el===document.activeElement)return;let v=el.closest("#signerTop")?mySign:(getV(el.dataset.k)??"");if(isCash(el.dataset.k))v=cashFmt(v);if(el.value!==String(v))el.value=v});
  calc();gate();fitNames();markGoods();
 }
 function refresh(){structure()===sig?fill():build();clearTimeout(whoT);whoT=setTimeout(renderWho,300)}
@@ -724,8 +725,9 @@ function load(){
 }
 
 document.addEventListener("input",e=>{
- const k=e.target.dataset?.k;if(!k)return;ensureSign(k);write(k,e.target.value);
- if(k==="m:cashBy.c.start"){write("m:cashBy.c.end",e.target.value);const ee=document.querySelector('[data-k="m:cashBy.c.end"]');if(ee)ee.value=e.target.value}   /* チャージは開始金額をそのまま現金終了金額にも */
+ const k=e.target.dataset?.k;if(!k)return;ensureSign(k);
+ if(isCash(k)){const el=e.target,pos=el.selectionStart??el.value.length,right=el.value.slice(pos).replace(/\D/g,"").length,f=cashFmt(el.value);if(el.value!==f){el.value=f;let i=f.length,n=0;while(i>0&&n<right){i--;if(/\d/.test(f[i]))n++}try{el.setSelectionRange(i,i)}catch(x){}}write(k,cashRaw(el.value))}else write(k,e.target.value);   // 精算の金額は3桁カンマ表示
+ if(k==="m:cashBy.c.start"){write("m:cashBy.c.end",cashRaw(e.target.value));const ee=document.querySelector('[data-k="m:cashBy.c.end"]');if(ee)ee.value=cashFmt(e.target.value)}   /* チャージは開始金額をそのまま現金終了金額にも */
  if(/:signer(All|Charge)?$/.test(k)){if(e.target.closest("#signerTop")){mySign=e.target.value;try{localStorage.setItem("drinkform_sign",mySign)}catch(x){}}gate()}
  if(e.target.classList.contains("gname2"))fitNames();if(goodsChecked&&/^m:goods\./.test(k))markGoods();
  if(e.target.dataset.gname){const gn=e.target.dataset.gname,g=S.m.goods?.[gn],row=document.querySelector(`.goods[data-gid="${gn}"]`);showSug(gn,e.target.value);
