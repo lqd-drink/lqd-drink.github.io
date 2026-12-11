@@ -241,7 +241,7 @@ header input,header select,#dow{height:44px!important;min-height:44px!important;
 
  <section id="s-door"><h2>精算</h2><div class="pad">
   <div id="cashBox"></div>
-  <div class="mt" id="epTotalBox"><label>電子決済 TOTAL（明細総合計） ¥</label><input inputmode="numeric" class="yen" data-k="m:epay.total"></div>
+  <div class="mt" id="epTotalBox"><label>電子決済 TOTAL（明細総合計）</label><input inputmode="numeric" class="yen" data-k="m:epay.total"></div>
   <div class="mt" id="epDrinkBox"><label>電子決済 ドリンク（自動計算）</label><div class="ro yen" id="epDrink">—</div><p class="hint" id="epDrinkNote"></p></div>
  </div></section>
 
@@ -359,6 +359,7 @@ const yen=n=>"¥"+Math.round(n||0).toLocaleString("ja-JP");
 const sumExpr=v=>{v=String(v??"").replace(/[０-９＋]/g,c=>c==="＋"?"+":String.fromCharCode(c.charCodeAt(0)-65248)).replace(/[^\d+]/g,"");return v?v.split("+").reduce((a,b)=>a+(parseInt(b,10)||0),0):0};
 const num=v=>parseInt(String(v??"").replace(/[^\d-]/g,""),10)||0;
 const isCash=k=>/^m:cashBy\./.test(k||""),cashRaw=v=>String(v??"").replace(/[^\d-]/g,""),cashFmt=v=>{const r=cashRaw(v);return /\d/.test(r)?(r.startsWith("-")?"-":"")+r.replace(/\D/g,"").replace(/^0+(?=\d)/,"").replace(/\B(?=(\d{3})+$)/g,","):r};   // 精算の金額は3桁カンマで表示（保存は数字だけ）
+const isEp=k=>k==="m:epay.total",epFmt=v=>/\d/.test(cashRaw(v))?"¥"+cashFmt(v):"";   // 電子決済TOTALは確定したら ¥ と3桁カンマ（保存は数字だけ）
 const gp=(o,p)=>p.split(".").reduce((a,k)=>a==null?undefined:a[k],o);
 function sp(o,p,v){const ks=p.split(".");let a=o;ks.slice(0,-1).forEach(k=>{if(!a[k]||typeof a[k]!=="object")a[k]={};a=a[k]});a[ks.at(-1)]=v}
 function nest(p,v){const r={};sp(r,p,v);return r}
@@ -502,6 +503,7 @@ function editGuard(t){   // 完了済みの担当が直そうとしたら確認�
  if(!confirm("入力完了済みです。直しますか？\n（直したあと、もう一度「入力完了」を押してください）")){guardT=Date.now();return false}
  write(`m:done.${view}`,null);flush("m");renderDone();gate();return true}
 document.addEventListener("focusin",e=>{if(!editGuard(e.target))e.target.blur()},true);
+document.addEventListener("focusin",e=>{const el=e.target;if(isEp(el.dataset?.k))el.value=cashRaw(el.value)});document.addEventListener("focusout",e=>{const el=e.target;if(isEp(el.dataset?.k))el.value=epFmt(el.value)});   // 打つ間は数字だけ、確定したら ¥123,456
 document.addEventListener("beforeinput",e=>{if(!editGuard(e.target)){e.preventDefault();e.target.blur()}},true);
 document.addEventListener("click",e=>{const b=e.target.closest("main button");if(b&&!editGuard(b)){e.stopImmediatePropagation();e.preventDefault()}},true);
 const CLR={"s-staff":"スタッフ配置","s-entry":"入場","s-door":"精算","s-cloak":"クローク","s-goods":"グッズ","s-drink":"ドリンク","s-extra":"追加品目","s-notes":"その他連絡"};
@@ -598,7 +600,7 @@ function gate(){
 }
 function fill(){
  document.querySelectorAll("[data-k]").forEach(el=>{
-  if(el===document.activeElement)return;let v=el.closest("#signerTop")?mySign:(getV(el.dataset.k)??"");if(isCash(el.dataset.k))v=cashFmt(v);if(el.value!==String(v))el.value=v});
+  if(el===document.activeElement)return;let v=el.closest("#signerTop")?mySign:(getV(el.dataset.k)??"");if(isCash(el.dataset.k))v=cashFmt(v);if(isEp(el.dataset.k))v=epFmt(v);if(el.value!==String(v))el.value=v});
  calc();gate();fitNames();markGoods();
 }
 function refresh(){structure()===sig?fill():build();clearTimeout(whoT);whoT=setTimeout(renderWho,300)}
@@ -732,7 +734,7 @@ function load(){
 
 document.addEventListener("input",e=>{
  const k=e.target.dataset?.k;if(!k)return;ensureSign(k);
- if(isCash(k)){const el=e.target,pos=el.selectionStart??el.value.length,right=el.value.slice(pos).replace(/\D/g,"").length,f=cashFmt(el.value);if(el.value!==f){el.value=f;let i=f.length,n=0;while(i>0&&n<right){i--;if(/\d/.test(f[i]))n++}try{el.setSelectionRange(i,i)}catch(x){}}write(k,cashRaw(el.value))}else write(k,e.target.value);   // 精算の金額は3桁カンマ表示
+ if(isCash(k)){const el=e.target,pos=el.selectionStart??el.value.length,right=el.value.slice(pos).replace(/\D/g,"").length,f=cashFmt(el.value);if(el.value!==f){el.value=f;let i=f.length,n=0;while(i>0&&n<right){i--;if(/\d/.test(f[i]))n++}try{el.setSelectionRange(i,i)}catch(x){}}write(k,cashRaw(el.value))}else if(isEp(k))write(k,cashRaw(e.target.value));else write(k,e.target.value);   // 精算の金額は3桁カンマ表示
  if(k==="m:cashBy.c.start"){write("m:cashBy.c.end",cashRaw(e.target.value));const ee=document.querySelector('[data-k="m:cashBy.c.end"]');if(ee)ee.value=cashFmt(e.target.value)}   /* チャージは開始金額をそのまま現金終了金額にも */
  if(/:signer(All|Charge)?$/.test(k)){if(e.target.closest("#signerTop")){mySign=e.target.value;try{localStorage.setItem("drinkform_sign",mySign)}catch(x){}}gate()}
  if(e.target.classList.contains("gname2"))fitNames();if(goodsChecked&&/^m:goods\./.test(k))markGoods();
