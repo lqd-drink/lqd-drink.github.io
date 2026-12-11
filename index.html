@@ -194,6 +194,8 @@ header input,header select,#dow{height:44px!important;min-height:44px!important;
 #s-drink,#s-extra{background:#fff3e6}#s-drink>h2,#s-extra>h2{background:#fde2c2}#s-drink input,#s-extra input{background:#fff}   /* ドリンク＝薄オレンジ */
 #cashBox input.cEnd{background:#f1f1f1!important;color:#333;border-style:dashed;pointer-events:none}
 #cashBox .t td.lb{width:9.5em;padding:0 6px}#cashBox .t th:not(:first-child){width:auto}#cashBox .ro2{font-weight:400;font-size:16px}   /* 全体の精算：部門名の欄を広く、2FBAR（単体）は他と同じ太さ */
+#s-cloak .amt{font-size:13px;color:#555;text-align:right;min-height:1.3em;margin-top:2px}   /* クロークの金額 */
+#epTotalBox input{text-align:right;font:700 16px "Zen Kaku Gothic New",sans-serif}   /* 電子決済TOTALは電子決済ドリンクと同じく右揃え・太字 */
 </style></head><body>
 <div id="pinGate" hidden><div class="pinbox"><h1>ドリンク精算 入力</h1><p>暗証番号を入れてください</p><input id="pinIn" type="password" inputmode="numeric" autocomplete="off"><button type="button" class="pri" id="pinBtn">開く</button><p id="pinMsg"></p></div></div>
 <header>
@@ -244,7 +246,7 @@ header input,header select,#dow{height:44px!important;min-height:44px!important;
  </div></section>
 
  <section id="s-cloak" hidden><h2>クローク <small>¥700 × 個数</small></h2><div class="pad">
-  <div class="g2"><div><label>現金 個数</label><input inputmode="tel" class="num" data-k="m:cloak.cash"></div><div><label>電子決済 個数</label><input inputmode="tel" class="num" data-k="m:cloak.epay"></div></div>
+  <div class="g2"><div><label>現金 個数</label><input inputmode="tel" class="num" data-k="m:cloak.cash"><div class="amt yen" data-cka="cash"></div></div><div><label>電子決済 個数</label><input inputmode="tel" class="num" data-k="m:cloak.epay"><div class="amt yen" data-cka="epay"></div></div></div>
  </div></section>
 
  <section id="s-goods"><h2>グッズ</h2><div id="goods"></div><button class="add" type="button" id="addGoods">＋ 商品を追加</button><datalist id="plist"></datalist></section>
@@ -374,7 +376,7 @@ const split=k=>{const i=k.indexOf(":");return[k.slice(0,i),k.slice(i+1)]};
 const getV=k=>{const[d,p]=split(k);return gp(S[d],p)};
 const refOf=d=>d==="s"?db.doc("settings/items"):d==="m"?db.doc(RP+"/"+key):db.doc(`${RP}/${key}/bars/${d}`);
 const CASE0={can:24,w_costco:35,w_enomoto:24};   // 1ケースの本数（入数が未設定のときに使う）
-const caseN=id=>num(gp(S.s,"caseSize."+id))||CASE0[id]||0;
+const caseN=id=>num(gp(S.s,"caseSize."+id))||CASE0[id]||(S.m?.extra?.[id]?24:0);   // 追加品目は1C/S＝24本
 function remCalc(o,id){const it=gp(o,"items."+id)||{},n=caseN(id);let cs=num(it.prep?.cs)+sumExpr(it.add?.cs),pcs=num(it.prep?.pcs)+sumExpr(it.add?.pcs)-sumExpr(it.sold)-sumExpr(it.tkt);
  if(n>0){const t=cs*n+pcs;cs=t<0?0:Math.floor(t/n);pcs=t<0?t:t-cs*n}return{cs,pcs}}
 const extras=()=>Object.entries(S.m.extra||{}).filter(([,x])=>x).sort((a,b)=>(a[1].order||0)-(b[1].order||0)).map(([id,x])=>({id,name:x.name||"",price:num(x.price),tkt:1,stock:1,free:1}));
@@ -446,7 +448,7 @@ function itemHTML(it){
   return `<div class="item"><div class="ihead">${itemHead(it)}${it.free?`<button type="button" class="sm" data-rmx="${it.id}">削除</button>`:""}</div><div class="body">${it.stock?stockInputs(b,it):""}<div class="qty"><div><label>販売</label><input inputmode="tel" class="num" data-k="${b}:items.${it.id}.sold"></div>${it.tkt?`<div><label>引換（チケット）</label><input inputmode="tel" class="num" data-k="${b}:items.${it.id}.tkt"></div>`:""}</div></div></div>`;
  }
  const row=(k,lb,cls)=>`<tr class="${cls||""}"><td class="lb">${lb}</td>${BARS.map(([b])=>`<td><input inputmode="tel" class="num" data-k="${b}:items.${it.id}.${k}"></td>`).join("")}<td class="tot num" data-t="${it.id}.${k}"></td></tr>`;
- return `<div class="item"><div class="ihead">${itemHead(it)}${it.stock&&!showAdd(it.id,BARS.map(x=>x[0]))?`<button type="button" class="sm" data-openadd="${it.id}">＋補充</button>`:it.stock&&!hasAdd(it.id,BARS.map(x=>x[0]))?`<button type="button" class="sm" data-closeadd="${it.id}">補充を閉じる</button>`:""}${it.stock&&isOwner?`<label class="csz">入数<input class="num" inputmode="numeric" data-k="s:caseSize.${it.id}" placeholder="—"></label>`:""}<span class="sum" data-s="${it.id}"></span>${it.free?`<button type="button" class="sm" data-rmx="${it.id}">削除</button>`:""}</div><div class="body"><table class="t"><tr><th></th>${BARS.map(([,l])=>`<th>${l}</th>`).join("")}<th>計</th></tr>${it.stock?PREP.slice(0,showAdd(it.id,BARS.map(x=>x[0]))?4:2).map(([k,l])=>row(k,l)).join("")+[["cs","残 C/S"],["pcs","残 PCS"]].map(([k,l])=>`<tr class="${k==="cs"?"sep":""}"><td class="lb">${l}</td>${BARS.map(([b])=>`<td class="ro2 num" data-r="${it.id}.${b}.${k}"></td>`).join("")}<td class="tot num" data-rt="${it.id}.${k}"></td></tr>`).join(""):""}${row("sold","販売",it.stock?"sep":"")}${it.tkt?row("tkt","引換"):""}</table>${dobuOK(it)&&dobuOn()?dobuTable(it):""}</div></div>`;
+ return `<div class="item"><div class="ihead">${itemHead(it)}${it.stock&&!showAdd(it.id,BARS.map(x=>x[0]))?`<button type="button" class="sm" data-openadd="${it.id}">＋補充</button>`:it.stock&&!hasAdd(it.id,BARS.map(x=>x[0]))?`<button type="button" class="sm" data-closeadd="${it.id}">補充を閉じる</button>`:""}${it.stock&&isOwner?`<label class="csz">入数<input class="num" inputmode="numeric" data-k="s:caseSize.${it.id}" placeholder="${CASE0[it.id]||(it.free?24:"—")}"></label>`:""}<span class="sum" data-s="${it.id}"></span>${it.free?`<button type="button" class="sm" data-rmx="${it.id}">削除</button>`:""}</div><div class="body"><table class="t"><tr><th></th>${BARS.map(([,l])=>`<th>${l}</th>`).join("")}<th>計</th></tr>${it.stock?PREP.slice(0,showAdd(it.id,BARS.map(x=>x[0]))?4:2).map(([k,l])=>row(k,l)).join("")+[["cs","残 C/S"],["pcs","残 PCS"]].map(([k,l])=>`<tr class="${k==="cs"?"sep":""}"><td class="lb">${l}</td>${BARS.map(([b])=>`<td class="ro2 num" data-r="${it.id}.${b}.${k}"></td>`).join("")}<td class="tot num" data-rt="${it.id}.${k}"></td></tr>`).join(""):""}${row("sold","販売",it.stock?"sep":"")}${it.tkt?row("tkt","引換"):""}</table>${dobuOK(it)&&dobuOn()?dobuTable(it):""}</div></div>`;
 }
 function goodsHTML([id,g]){
  const p=prodOf(g),sizes=p?.sizes||[],sale=!!g.sale,fix=!!p&&!sale;
@@ -557,6 +559,8 @@ function build(){
   :"";
  {const al=view==="all";$("#s-basic").hidden=!al;const nb=document.querySelector('nav a[href="#s-basic"]');if(nb)nb.hidden=!al}
  $("#s-cloak").hidden=!(view==="f"||view==="all");
+ $("#s-staff").hidden=view!=="all";   // スタッフ配置は全体だけに出す
+ $("#s-entry").hidden=!(view==="c"||view==="all");   // 入場はチャージと全体だけに出す
  $("#s-price").hidden=view!=="all";
  $("#s-price").innerHTML=view!=="all"?"":!priceOpen?`<div class="pad"><button type="button" class="sm" data-price="open" style="width:100%">基本料金変更${priceChanged()?"（変更あり）":""}</button></div>`:`<h2>この公演の料金</h2><div class="pad"><div class="g4"><div><label>チャージ</label><input class="yen" inputmode="numeric" data-k="m:price.charge" placeholder="600"></div>${ITEMS.map(it=>`<div><label>${esc(it.name)}</label><input class="yen" inputmode="numeric" data-k="m:price.items.${it.id}" placeholder="${it.price}"></div>`).join("")}</div><p class="hint">空欄はいつもの料金です（薄い数字）。0円の日は「0」と入れてください。</p><button type="button" class="sm mt" data-price="close" style="width:100%">閉じる</button></div>`;
  $("#epTotalBox").hidden=$("#epDrinkBox").hidden=view!=="all";
@@ -644,6 +648,7 @@ function calc(){
   {const E=epDrink(),el=$("#epDrink");if(el){el.textContent=E.has?yen(E.dr):"—";el.classList.toggle("neg",E.has&&E.dr<0)}
    st("epDrinkNote",E.has?`TOTAL ${yen(E.et)} − 入場 ${yen(E.ch)} − グッズ ${yen(E.gd)} − クローク ${yen(E.ck)}`+(E.dr<0?"　マイナスです。入力を確認してください":""):"電子決済 TOTAL を入れると計算します")}
   {const cb=S.m.cashBy||{};for(const[k,id]of[["start","cashF1S"],["end","cashF1E"]]){const e=document.getElementById(id);if(!e)continue;const has=isSet(cb.f?.[k]),v=num(cb.f?.[k])-["o","i","c","d"].reduce((a,d)=>a+num(cb[d]?.[k]),0);e.textContent=has?yen(v):"";e.classList.toggle("neg",has&&v<0)}}   // 2FBAR（単体）＝合計−外BAR−中BAR−チャージ−どぶ漬け
+  document.querySelectorAll("[data-cka]").forEach(e=>{const n=sumExpr(S.m.cloak?.[e.dataset.cka]);e.textContent=n?yen(n*700):""});   // クローク：個数の下に金額
   document.querySelectorAll("[data-ca]").forEach(e=>{const n=sumExpr(G[e.dataset.ca]);e.textContent=n?yen(n*cp):""});
   st("chargeHead",`チャージ（${yen(cp)}/人）`);
   document.querySelectorAll("[data-pr]").forEach(e=>{const it=ITEMS.find(x=>x.id===e.dataset.pr);if(it)e.textContent=yen(effPrice(it))})}
@@ -744,6 +749,13 @@ document.addEventListener("input",e=>{
    updGoods(gid)}}
  calc();
 });
+document.addEventListener("change",e=>{   // 仕込・補充のPCSに1C/S以上の数が入ったら、C/Sに繰り上げて知らせる
+ const k=e.target.dataset?.k,m=k&&k.match(/^([oif]):items\.(\w+)\.(prep|add)\.pcs$/);if(!m)return;
+ const[,b,id,kind]=m,n=caseN(id);if(!n)return;const add=kind==="add",pcs=add?sumExpr(getV(k)):num(getV(k));if(pcs<n)return;
+ const ck=`${b}:items.${id}.${kind}.cs`,cs0=add?sumExpr(getV(ck)):num(getV(ck)),up=Math.floor(pcs/n),cs1=cs0+up,p1=pcs-up*n;
+ write(ck,String(cs1));write(k,String(p1));document.querySelectorAll(`[data-k="${ck}"]`).forEach(x=>x.value=String(cs1));document.querySelectorAll(`[data-k="${k}"]`).forEach(x=>x.value=String(p1));calc();
+ const it=allItems().find(x=>x.id===id),lb=add?"補充":"仕込",bn=(BARS.find(x=>x[0]===b)||[])[1]||"";
+ alert(`${it?.name||""}（${bn}）の${lb} PCS に ${pcs}本 と入っています。\n1C/S＝${n}本なので、C/Sに繰り上げました。\n\n${lb} C/S：${cs0} → ${cs1}（${up}C/S増）\n${lb} PCS：${pcs} → ${p1}`)});
 document.addEventListener("change",e=>{if(e.target.tagName==="SELECT"&&e.target.dataset.k){ensureSign(e.target.dataset.k);write(e.target.dataset.k,e.target.value);calc();if(goodsChecked)markGoods()}});
 document.querySelector("nav").addEventListener("click",e=>{const a=e.target.closest("a[href^='#']");if(!a)return;e.preventDefault();document.querySelector(a.getAttribute("href"))?.scrollIntoView({behavior:"smooth",block:"start"})});
 document.addEventListener("click",async e=>{
