@@ -378,8 +378,10 @@ const getV=k=>{const[d,p]=split(k);return gp(S[d],p)};
 const refOf=d=>d==="s"?db.doc("settings/items"):d==="m"?db.doc(RP+"/"+key):db.doc(`${RP}/${key}/bars/${d}`);
 const CASE0={can:24,w_costco:35,w_enomoto:24};   // 1ケースの本数（入数が未設定のときに使う）
 const caseN=id=>num(gp(S.s,"caseSize."+id))||CASE0[id]||(S.m?.extra?.[id]?24:0);   // 追加品目は1C/S＝24本
-function remCalc(o,id){const it=gp(o,"items."+id)||{},n=caseN(id);let cs=num(it.prep?.cs)+sumExpr(it.add?.cs),pcs=num(it.prep?.pcs)+sumExpr(it.add?.pcs)-sumExpr(it.sold)-sumExpr(it.tkt);
+function stockOf(it,n,base,noSale){it=it||{};let cs=(base?base.cs:num(it.prep?.cs))+sumExpr(it.add?.cs),pcs=(base?base.pcs:num(it.prep?.pcs))+sumExpr(it.add?.pcs)-(noSale?0:sumExpr(it.sold)+sumExpr(it.tkt));
  if(n>0){const t=cs*n+pcs;cs=t<0?0:Math.floor(t/n);pcs=t<0?t:t-cs*n}return{cs,pcs}}
+const remCalc=(o,id)=>stockOf(gp(o,"items."+id),caseN(id));   // 残＝仕込＋補充−販売−引換
+const startCalc=(o,id)=>stockOf(gp(o,"items."+id),caseN(id),null,true);   // 販売開始数＝仕込＋補充
 const extras=()=>Object.entries(S.m.extra||{}).filter(([,x])=>x).sort((a,b)=>(a[1].order||0)-(b[1].order||0)).map(([id,x])=>({id,name:x.name||"",price:num(x.price),tkt:1,stock:1,free:1}));
 const isSet=v=>v!==undefined&&v!==null&&String(v).trim()!=="";
 const effPrice=it=>it.free?it.price:(isSet(gp(S.m,"price.items."+it.id))?num(gp(S.m,"price.items."+it.id)):it.price);   // この公演だけの単価
@@ -426,7 +428,7 @@ const flushAll=()=>Promise.all(["m","o","i","f","d"].map(d=>{clearTimeout(tmr[d]
 function stockInputs(b,it){
  const inp=([k,l])=>`<div><label>${l}</label><input inputmode="${k.startsWith("add")?"tel":"numeric"}" class="num" data-k="${b}:items.${it.id}.${k}"></div>`;
  const add=showAdd(it.id,[b]);
- return `<div class="stk"><div class="g4">${PREP.slice(0,2).map(inp).join("")}<div><label>残 C/S</label><div class="ro num" data-r="${it.id}.${b}.cs"></div></div><div><label>残 PCS</label><div class="ro num" data-r="${it.id}.${b}.pcs"></div></div></div>${add?`<div class="g4 mt addrow">${PREP.slice(2).map(inp).join("")}<div class="closecell"><button type="button" class="sm closeadd" data-closeadd="${it.id}" data-bar1="${b}">${hasAdd(it.id,[b])?"取消して閉じる":"閉じる"}</button></div></div>`:`<button type="button" class="sm addbtn" data-openadd="${it.id}">＋ 補充する</button>`}<p class="hint" data-cv="${it.id}.${b}"></p></div>`}
+ return `<div class="stk"><div class="g4">${PREP.slice(0,2).map(inp).join("")}<div><label>残 C/S</label><div class="ro num" data-r="${it.id}.${b}.cs"></div></div><div><label>残 PCS</label><div class="ro num" data-r="${it.id}.${b}.pcs"></div></div></div>${add?`<div class="g4 mt addrow">${PREP.slice(2).map(inp).join("")}<div class="closecell"><button type="button" class="sm closeadd" data-closeadd="${it.id}" data-bar1="${b}">${hasAdd(it.id,[b])?"取消して閉じる":"閉じる"}</button></div></div><div class="g4 mt"><div><label>販売開始 C/S</label><div class="ro num" data-st="${it.id}.${b}.cs"></div></div><div><label>販売開始 PCS</label><div class="ro num" data-st="${it.id}.${b}.pcs"></div></div></div>`:`<button type="button" class="sm addbtn" data-openadd="${it.id}">＋ 補充する</button>`}<p class="hint" data-cv="${it.id}.${b}"></p></div>`}
 const normName=v=>String(v||"").normalize("NFKC").replace(/[\s・･（）()]/g,"").replace(/[\u3041-\u3096]/g,c=>String.fromCharCode(c.charCodeAt(0)+0x60)).toLowerCase();
 const ALIAS={beer:["ビール","beer","バドワイザー","budweiser","生ビール"],can:["缶ビール","缶","budweiser缶","バドワイザー缶"],soft:["ソフトドリンク","ソフト","softdrink","soft"],cocktail:["カクテル","cocktail"],whisky:["ウイスキー","ウィスキー","whisky","whiskey"],w_costco:["水コストコ","コストコ","カークランド","kirkland"],w_enomoto:["水エノモト","エノモト","富士清水"],chandon:["シャンドン","chandon"],moet:["モエ","moet","モエエシャンドン"],nuts:["ナッツ","ミックスナッツ","nuts"]};
 function fnv(str){let h=0x811c9dc5;for(const c of str){h^=c.codePointAt(0);h=Math.imul(h,16777619)>>>0}return h.toString(36)}
@@ -449,7 +451,7 @@ function itemHTML(it){
   return `<div class="item"><div class="ihead">${itemHead(it)}${it.free?`<button type="button" class="sm" data-rmx="${it.id}">削除</button>`:""}</div><div class="body">${it.stock?stockInputs(b,it):""}<div class="qty"><div><label>販売</label><input inputmode="tel" class="num" data-k="${b}:items.${it.id}.sold"></div>${it.tkt?`<div><label>引換（チケット）</label><input inputmode="tel" class="num" data-k="${b}:items.${it.id}.tkt"></div>`:""}</div></div></div>`;
  }
  const row=(k,lb,cls)=>`<tr class="${cls||""}"><td class="lb">${lb}</td>${BARS.map(([b])=>`<td><input inputmode="tel" class="num" data-k="${b}:items.${it.id}.${k}"></td>`).join("")}<td class="tot num" data-t="${it.id}.${k}"></td></tr>`;
- return `<div class="item"><div class="ihead">${itemHead(it)}${it.stock&&!showAdd(it.id,BARS.map(x=>x[0]))?`<button type="button" class="sm" data-openadd="${it.id}">＋補充</button>`:it.stock&&!hasAdd(it.id,BARS.map(x=>x[0]))?`<button type="button" class="sm" data-closeadd="${it.id}">補充を閉じる</button>`:""}${it.stock&&isOwner?`<label class="csz">入数<input class="num" inputmode="numeric" data-k="s:caseSize.${it.id}" placeholder="${CASE0[it.id]||(it.free?24:"—")}"></label>`:""}<span class="sum" data-s="${it.id}"></span>${it.free?`<button type="button" class="sm" data-rmx="${it.id}">削除</button>`:""}</div><div class="body"><table class="t"><tr><th></th>${BARS.map(([,l])=>`<th>${l}</th>`).join("")}<th>計</th></tr>${it.stock?PREP.slice(0,showAdd(it.id,BARS.map(x=>x[0]))?4:2).map(([k,l])=>row(k,l)).join("")+[["cs","残 C/S"],["pcs","残 PCS"]].map(([k,l])=>`<tr class="${k==="cs"?"sep":""}"><td class="lb">${l}</td>${BARS.map(([b])=>`<td class="ro2 num" data-r="${it.id}.${b}.${k}"></td>`).join("")}<td class="tot num" data-rt="${it.id}.${k}"></td></tr>`).join(""):""}${row("sold","販売",it.stock?"sep":"")}${it.tkt?row("tkt","引換"):""}</table>${dobuOK(it)&&dobuOn()?dobuTable(it):""}</div></div>`;
+ return `<div class="item"><div class="ihead">${itemHead(it)}${it.stock&&!showAdd(it.id,BARS.map(x=>x[0]))?`<button type="button" class="sm" data-openadd="${it.id}">＋補充</button>`:it.stock&&!hasAdd(it.id,BARS.map(x=>x[0]))?`<button type="button" class="sm" data-closeadd="${it.id}">補充を閉じる</button>`:""}${it.stock&&isOwner?`<label class="csz">入数<input class="num" inputmode="numeric" data-k="s:caseSize.${it.id}" placeholder="${CASE0[it.id]||(it.free?24:"—")}"></label>`:""}<span class="sum" data-s="${it.id}"></span>${it.free?`<button type="button" class="sm" data-rmx="${it.id}">削除</button>`:""}</div><div class="body"><table class="t"><tr><th></th>${BARS.map(([,l])=>`<th>${l}</th>`).join("")}<th>計</th></tr>${it.stock?PREP.slice(0,showAdd(it.id,BARS.map(x=>x[0]))?4:2).map(([k,l])=>row(k,l)).join("")+(showAdd(it.id,BARS.map(x=>x[0]))?[["cs","販売開始 C/S"],["pcs","販売開始 PCS"]].map(([k,l])=>`<tr><td class="lb">${l}</td>${BARS.map(([b])=>`<td class="ro2 num" data-st="${it.id}.${b}.${k}"></td>`).join("")}<td class="tot num" data-stt="${it.id}.${k}"></td></tr>`).join(""):"")+[["cs","残 C/S"],["pcs","残 PCS"]].map(([k,l])=>`<tr class="${k==="cs"?"sep":""}"><td class="lb">${l}</td>${BARS.map(([b])=>`<td class="ro2 num" data-r="${it.id}.${b}.${k}"></td>`).join("")}<td class="tot num" data-rt="${it.id}.${k}"></td></tr>`).join(""):""}${row("sold","販売",it.stock?"sep":"")}${it.tkt?row("tkt","引換"):""}</table>${dobuOK(it)&&dobuOn()?dobuTable(it):""}</div></div>`;
 }
 function goodsHTML([id,g]){
  const p=prodOf(g),sizes=p?.sizes||[],sale=!!g.sale,fix=!!p&&!sale;
@@ -640,6 +642,8 @@ function calc(){
   $("#staffCount").textContent=seen.size?`合計 ${seen.size}名（同じ名前は1名）`:""}
  goodsRows().forEach(([id,g])=>{const e=document.querySelector(`[data-g="${id}"]`);if(e)e.textContent=yen(num(g.price)*sumExpr(g.qty))});
  const vb=BARSD.find(([b])=>b===view);
+ for(const it of allItems())if(it.stock){const n=caseN(it.id);let t=0;for(const[b]of BARS){const st=startCalc(S[b],it.id);t+=n>0?st.cs*n+st.pcs:st.pcs;for(const k of ["cs","pcs"]){const el=document.querySelector(`[data-st="${it.id}.${b}.${k}"]`);if(el){el.textContent=st[k];el.classList.toggle("neg",st[k]<0)}}}
+  const tc=n>0&&t>=0?Math.floor(t/n):0,tp=n>0&&t>=0?t-tc*n:t;for(const[k,v]of [["cs",tc],["pcs",tp]]){const el=document.querySelector(`[data-stt="${it.id}.${k}"]`);if(el)el.textContent=v}}
  for(const it of allItems())if(it.stock)for(const[b]of BARS){const r=remCalc(S[b],it.id);
   for(const k of ["cs","pcs"]){const el=document.querySelector(`[data-r="${it.id}.${b}.${k}"]`);if(el){el.textContent=r[k];el.classList.toggle("neg",r[k]<0)}}
   const cv=document.querySelector(`[data-cv="${it.id}.${b}"]`);if(cv){const c=gp(S[b],`items.${it.id}.carried`);cv.textContent=c?`仕込は前回（${String(c).slice(4,6)}/${String(c).slice(6,8)}${c.length>8?" "+({p1:"1部",p2:"2部",day:"昼公演",night:"夜公演",late:"深夜"}[c.split("_")[1]]||""):""}）の残から`:""}}
@@ -692,26 +696,42 @@ async function loadSched(k){
   if(k===key)sched=s.exists?s.data():null}catch(x){}
  if(k===key)maybeFill();
 }
-async function loadPrev(k){
+async function loadPrev(k){   // 前の公演（最大90日前まで）を読み込む。BARごとに入力のある公演までさかのぼって仕込を引き継ぐ
  if(!db||!k)return;
- try{const qs=await db.collection(RP).where("date","<=",$("#date").value).orderBy("date","desc").limit(12).get();
+ try{const dv=$("#date").value,from=new Date(new Date(dv+"T00:00").getTime()-90*864e5).toLocaleDateString("sv-SE");   // 90日前（YYYY-MM-DD）
+  const qs=await db.collection(RP).where("date","<=",dv).where("date",">=",from).orderBy("date","desc").get();
   const d8=k.slice(0,8),rk=RANK(k);
-  const c=qs.docs.map(x=>x.id).filter(id=>id!==k&&(id.slice(0,8)<d8||(id.slice(0,8)===d8&&RANK(id)<rk))).sort((a,b)=>a.slice(0,8)===b.slice(0,8)?RANK(b)-RANK(a):(a<b?1:-1));
+  const c=qs.docs.filter(x=>x.id!==k&&(x.id.slice(0,8)<d8||(x.id.slice(0,8)===d8&&RANK(x.id)<rk))).sort((a,b)=>a.id.slice(0,8)===b.id.slice(0,8)?RANK(a.id)-RANK(b.id):(a.id<b.id?-1:1));   // 古い順
   if(!c.length||k!==key)return;
-  const bs=await Promise.all(BARS.map(([b])=>db.doc(`${RP}/${c[0]}/bars/${b}`).get()));if(k!==key)return;
-  prev={key:c[0]};BARS.forEach(([b],i)=>prev[b]=bs[i].exists?bs[i].data():{});carry();
+  const paths=c.flatMap(x=>BARS.map(([b])=>`${RP}/${x.id}/bars/${b}`));
+  const r=await call("poll",{paths});if(k!==key)return;
+  prev={key:c.at(-1).id,list:c.map(x=>({key:x.id,m:x.data()||{},bars:Object.fromEntries(BARS.map(([b])=>{const d=r.docs[`${RP}/${x.id}/bars/${b}`];return[b,d&&d.exists?d.data:{}]}))}))};carry();
  }catch(x){}
 }
+const pStr=it=>`${it?.prep?.cs??""}/${it?.prep?.pcs??""}`;
+const prepEmpty=it=>![it?.prep?.cs,it?.prep?.pcs].some(isSet);
+const isAuto=it=>!!it&&((it.carried&&it.carriedVal!==undefined&&pStr(it)===it.carriedVal)||(!it.carried&&prepEmpty(it)));   // 自動で入れた仕込（手で直していない）か、まだ空
+const hasStock=it=>!!it&&[it.prep?.cs,it.prep?.pcs,it.add?.cs,it.add?.pcs,it.sold,it.tkt].some(isSet);
+function carrySrc(b,it){   // 前の公演を古い順にたどって、直前の残を出す（自動の仕込は前の残で計算し直す＝前日を直すと当日にも反映）
+ let eff=null,from=null;
+ for(const s of prev.list){
+  let pid=it.id,n=caseN(it.id);
+  if(it.free){const nm=normName(it.name);if(!nm)return null;const e=Object.entries(s.m.extra||{}).find(([,x])=>x&&normName(x.name)===nm);if(!e)continue;pid=e[0];n=num(gp(S.s,"caseSize."+pid))||24}
+  const pv=gp(s.bars[b],"items."+pid);if(!hasStock(pv))continue;   // そのBARに入力がない公演は飛ばす
+  eff=stockOf(pv,n,isAuto(pv)&&eff?eff:null);from=s.key;
+ }
+ return eff?{...eff,from}:null;
+}
 function carry(){
- if(!prev)return;let did=false;
+ if(!prev||!gotMain||S.m?.locked)return;let did=false;
  for(const[b]of BARS){
   if(!gotBar[b]||!(view===b||view==="all"))continue;
-  for(const it of ITEMS){if(!it.stock)continue;
+  for(const it of allItems()){if(!it.stock)continue;
    const cur=gp(S[b],`items.${it.id}`)||{};
-   if(cur.carried||[cur.prep?.cs,cur.prep?.pcs].some(v=>v!==undefined&&v!==""))continue;
-   const pv=gp(prev[b],`items.${it.id}`);if(!pv||!pv.prep)continue;
-   const r=remCalc(prev[b],it.id);
-   write(`${b}:items.${it.id}.prep.cs`,String(r.cs));write(`${b}:items.${it.id}.prep.pcs`,String(r.pcs));write(`${b}:items.${it.id}.carried`,prev.key);did=true;
+   if(!isAuto(cur))continue;   // 手で直した仕込はそのまま
+   const r=carrySrc(b,it);if(!r)continue;
+   const v=`${r.cs}/${r.pcs}`;if(cur.carried===r.from&&cur.carriedVal===v&&pStr(cur)===v)continue;
+   write(`${b}:items.${it.id}.prep.cs`,String(r.cs));write(`${b}:items.${it.id}.prep.pcs`,String(r.pcs));write(`${b}:items.${it.id}.carried`,r.from);write(`${b}:items.${it.id}.carriedVal`,v);did=true;
   }}
  if(did)fill();
 }
@@ -727,7 +747,7 @@ function load(){
   unsubs.push(refOf(d).onSnapshot(snap=>{
    clearTimeout(to);exists[d]=snap.exists;const inc=snap.exists?structuredClone(snap.data()):{};
    for(const p of pkeys[d]||[])sp(inc,p,gp(S[d],p));
-   S[d]=inc;refresh();if(d==="m"&&!gotMain){gotMain=true;maybeFill()}if(d!=="m"&&!snap.metadata.fromCache&&!gotBar[d]){gotBar[d]=true;carry()}if(!snap.metadata.fromCache&&$("#status").textContent==="読み込み中…")status("最新です","ok");
+   S[d]=inc;refresh();if(d==="m"&&!gotMain){gotMain=true;maybeFill();carry()}if(d!=="m"&&!snap.metadata.fromCache&&!gotBar[d]){gotBar[d]=true;carry()}if(!snap.metadata.fromCache&&$("#status").textContent==="読み込み中…")status("最新です","ok");
   },e=>{clearTimeout(to);status("読み込めません","err")}));
  }
 }
@@ -793,7 +813,7 @@ $("#addItem").onclick=()=>{
   const el=[...document.querySelectorAll(".item .nm")].find(n=>normName(n.textContent)===normName(dup.name));if(el){el.closest(".item").scrollIntoView({block:"center"});el.closest(".item").classList.add("flash");setTimeout(()=>el.closest(".item")?.classList.remove("flash"),1600)}return}
  const id="n"+fnv(k);
  write(`m:extra.${id}`,{name,price,order:Date.now()});
- $("#newName").value="";$("#newPrice").value="";msg.textContent=`「${name}」を追加しました（ほかのBARにも出ます）`;build();
+ $("#newName").value="";$("#newPrice").value="";msg.textContent=`「${name}」を追加しました（ほかのBARにも出ます）`;build();carry();   // 前回にも同じ品目があれば残を仕込に引き継ぐ
 };
 $("#newName").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("#newPrice").focus()}});
 $("#addRole").onclick=()=>{const id="r"+uid();ensureSign(`m:staffRoles.${id}`);write(`m:staffRoles.${id}`,{order:Date.now()});build();document.querySelector(`[data-k="m:staffRoles.${id}.name"]`)?.focus()};
