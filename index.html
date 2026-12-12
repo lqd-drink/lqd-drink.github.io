@@ -205,7 +205,7 @@ header input,header select,#dow{height:44px!important;min-height:44px!important;
 .tw .t th:last-child,.tw .t td.tot{position:sticky;right:0;z-index:2;box-shadow:-2px 0 3px rgba(0,0,0,.08)}
 .tw .t th:last-child{background:#ededed}
 .tw .t th.dh{background:#eeeeee;line-height:1.25}
-.tw .t td.na{background:#f4f4f4;color:#bbb;font-size:12px}
+.tw .t td.na{background:#f4f4f4;color:#bbb;font-size:12px}.tw .t td[colspan] input{width:9.2rem}
 </style></head><body>
 <div id="pinGate" hidden><div class="pinbox"><h1>ドリンク精算 入力</h1><p>暗証番号を入れてください</p><input id="pinIn" type="password" inputmode="numeric" autocomplete="off"><button type="button" class="pri" id="pinBtn">開く</button><p id="pinMsg"></p></div></div>
 <header>
@@ -388,7 +388,7 @@ const getV=k=>{const[d,p]=split(k);return gp(S[d],p)};
 const refOf=d=>d==="s"?db.doc("settings/items"):d==="m"?db.doc(RP+"/"+key):db.doc(`${RP}/${key}/bars/${d}`);
 const CASE0={can:24,w_costco:35,w_enomoto:24};   // 1ケースの本数（入数が未設定のときに使う）
 const caseN=id=>num(gp(S.s,"caseSize."+id))||CASE0[id]||(S.m?.extra?.[id]?24:0);   // 追加品目は1C/S＝24本
-function stockOf(it,n,base,noSale){it=it||{};let cs=(base?base.cs:num(it.prep?.cs))+sumExpr(it.add?.cs),pcs=(base?base.pcs:num(it.prep?.pcs))+sumExpr(it.add?.pcs)-(noSale?0:sumExpr(it.sold)+sumExpr(it.tkt));
+function stockOf(it,n,base,noSale){it=it||{};let cs=(base?base.cs:num(it.prep?.cs))+sumExpr(it.add?.cs),pcs=(base?base.pcs:num(it.prep?.pcs))+sumExpr(it.add?.pcs)-(noSale?0:sumExpr(it.sold)+sumExpr(it.tkt)+sumExpr(it.sold1)+sumExpr(it.sold2)+sumExpr(it.tkt1)+sumExpr(it.tkt2));   // どぶ漬けは1F・2Fの販売・引換を引く
  if(n>0){const t=cs*n+pcs;cs=t<0?0:Math.floor(t/n);pcs=t<0?t:t-cs*n}return{cs,pcs}}
 const remCalc=(o,id)=>stockOf(gp(o,"items."+id),caseN(id));   // 残＝仕込＋補充−販売−引換
 const startCalc=(o,id)=>stockOf(gp(o,"items."+id),caseN(id),null,true);   // 販売開始数＝仕込＋補充
@@ -449,7 +449,7 @@ function itemHead(it){
 const dobuOK=it=>!!it&&(it.free||DOBU.includes(it.id));
 function dobuHTML(it){   // どぶ漬けの画面：1F・2Fの欄を並べる
  if(!it)return"";const inp=(k,l)=>`<div><label>${l}</label><input inputmode="tel" class="num" data-k="d:items.${it.id}.${k}"></div>`;
- return `<div class="item"><div class="ihead">${itemHead(it)}${it.free?`<button type="button" class="sm" data-rmx="${it.id}">削除</button>`:""}</div><div class="body"><div class="qty dobu">${inp("sold1","1F 販売")}${inp("sold2","2F 販売")}${it.tkt?inp("tkt1","1F 引換（チケット）")+inp("tkt2","2F 引換（チケット）"):""}</div></div></div>`;
+ return `<div class="item"><div class="ihead">${itemHead(it)}${it.free?`<button type="button" class="sm" data-rmx="${it.id}">削除</button>`:""}</div><div class="body">${it.stock?stockInputs("d",it):""}<div class="qty dobu">${inp("sold1","1F 販売")}${inp("sold2","2F 販売")}${it.tkt?inp("tkt1","1F 引換（チケット）")+inp("tkt2","2F 引換（チケット）"):""}</div></div></div>`;
 }
 function dobuTable(it){   // 全体の画面：どぶ漬けの1F・2F
  const r=(k,l)=>`<tr><td class="lb">${l}</td><td><input inputmode="tel" class="num" data-k="d:items.${it.id}.${k}1"></td><td><input inputmode="tel" class="num" data-k="d:items.${it.id}.${k}2"></td></tr>`;
@@ -460,10 +460,11 @@ function itemHTML(it){
   const b=view;
   return `<div class="item"><div class="ihead">${itemHead(it)}${it.free?`<button type="button" class="sm" data-rmx="${it.id}">削除</button>`:""}</div><div class="body">${it.stock?stockInputs(b,it):""}<div class="qty"><div><label>販売</label><input inputmode="tel" class="num" data-k="${b}:items.${it.id}.sold"></div>${it.tkt?`<div><label>引換（チケット）</label><input inputmode="tel" class="num" data-k="${b}:items.${it.id}.tkt"></div>`:""}</div></div></div>`;
  }
- const dc=dobuOK(it)&&dobuOn(),na=dc?`<td class="na">—</td><td class="na">—</td>`:"";   // どぶ漬けは外・中・2FBARの並びに1F・2Fの列で入れる（在庫の段は無し）
- const dI=k=>dc?(k==="sold"||k==="tkt"?[1,2].map(n=>`<td><input inputmode="tel" class="num" data-k="d:items.${it.id}.${k}${n}"></td>`).join(""):na):"";
+ const dc=dobuOK(it)&&dobuOn(),AB=dc&&it.stock?barsD().map(x=>x[0]):BARS.map(x=>x[0]);   // どぶ漬けは外・中・2FBARの並びに1F・2Fの列で入れる（仕込・補充・残は1F・2F共通で2列ぶん）
+ const dS=(a,k)=>dc?(it.stock?`<td colspan="2" class="ro2 num" data-${a}="${it.id}.d.${k}"></td>`:`<td class="na">—</td><td class="na">—</td>`):"";
+ const dI=k=>dc?(k==="sold"||k==="tkt"?[1,2].map(n=>`<td><input inputmode="tel" class="num" data-k="d:items.${it.id}.${k}${n}"></td>`).join(""):`<td colspan="2"><input inputmode="${k.startsWith("add")?"tel":"numeric"}" class="num" data-k="d:items.${it.id}.${k}"></td>`):"";
  const row=(k,lb,cls)=>`<tr class="${cls||""}"><td class="lb">${lb}</td>${BARS.map(([b])=>`<td><input inputmode="tel" class="num" data-k="${b}:items.${it.id}.${k}"></td>`).join("")}${dI(k)}<td class="tot num" data-t="${it.id}.${k}"></td></tr>`;
- return `<div class="item"><div class="ihead">${itemHead(it)}${it.stock&&!showAdd(it.id,BARS.map(x=>x[0]))?`<button type="button" class="sm" data-openadd="${it.id}">＋補充</button>`:it.stock&&!hasAdd(it.id,BARS.map(x=>x[0]))?`<button type="button" class="sm" data-closeadd="${it.id}">補充を閉じる</button>`:""}${it.stock&&isOwner?`<label class="csz">入数<input class="num" inputmode="numeric" data-k="s:caseSize.${it.id}" placeholder="${CASE0[it.id]||(it.free?24:"—")}"></label>`:""}<span class="sum" data-s="${it.id}"></span>${it.free?`<button type="button" class="sm" data-rmx="${it.id}">削除</button>`:""}</div><div class="body"><div class="tw"><table class="t"><tr><th></th>${BARS.map(([,l])=>`<th>${l}</th>`).join("")}${dc?`<th class="dh">どぶ漬け<br>1F</th><th class="dh">どぶ漬け<br>2F</th>`:""}<th>計</th></tr>${it.stock?PREP.slice(0,showAdd(it.id,BARS.map(x=>x[0]))?4:2).map(([k,l])=>row(k,l)).join("")+(showAdd(it.id,BARS.map(x=>x[0]))?[["cs","開始時 C/S"],["pcs","開始時 PCS"]].map(([k,l])=>`<tr><td class="lb">${l}</td>${BARS.map(([b])=>`<td class="ro2 num" data-st="${it.id}.${b}.${k}"></td>`).join("")}${na}<td class="tot num" data-stt="${it.id}.${k}"></td></tr>`).join(""):"")+[["cs","残 C/S"],["pcs","残 PCS"]].map(([k,l])=>`<tr class="${k==="cs"?"sep":""}"><td class="lb">${l}</td>${BARS.map(([b])=>`<td class="ro2 num" data-r="${it.id}.${b}.${k}"></td>`).join("")}${na}<td class="tot num" data-rt="${it.id}.${k}"></td></tr>`).join(""):""}${row("sold","販売",it.stock?"sep":"")}${it.tkt?row("tkt","引換"):""}</table></div></div></div>`;
+ return `<div class="item"><div class="ihead">${itemHead(it)}${it.stock&&!showAdd(it.id,AB)?`<button type="button" class="sm" data-openadd="${it.id}">＋補充</button>`:it.stock&&!hasAdd(it.id,AB)?`<button type="button" class="sm" data-closeadd="${it.id}">補充を閉じる</button>`:""}${it.stock&&isOwner?`<label class="csz">入数<input class="num" inputmode="numeric" data-k="s:caseSize.${it.id}" placeholder="${CASE0[it.id]||(it.free?24:"—")}"></label>`:""}<span class="sum" data-s="${it.id}"></span>${it.free?`<button type="button" class="sm" data-rmx="${it.id}">削除</button>`:""}</div><div class="body"><div class="tw"><table class="t"><tr><th></th>${BARS.map(([,l])=>`<th>${l}</th>`).join("")}${dc?`<th class="dh">どぶ漬け<br>1F</th><th class="dh">どぶ漬け<br>2F</th>`:""}<th>計</th></tr>${it.stock?PREP.slice(0,showAdd(it.id,AB)?4:2).map(([k,l])=>row(k,l)).join("")+(showAdd(it.id,AB)?[["cs","開始時 C/S"],["pcs","開始時 PCS"]].map(([k,l])=>`<tr><td class="lb">${l}</td>${BARS.map(([b])=>`<td class="ro2 num" data-st="${it.id}.${b}.${k}"></td>`).join("")}${dS("st",k)}<td class="tot num" data-stt="${it.id}.${k}"></td></tr>`).join(""):"")+[["cs","残 C/S"],["pcs","残 PCS"]].map(([k,l])=>`<tr class="${k==="cs"?"sep":""}"><td class="lb">${l}</td>${BARS.map(([b])=>`<td class="ro2 num" data-r="${it.id}.${b}.${k}"></td>`).join("")}${dS("r",k)}<td class="tot num" data-rt="${it.id}.${k}"></td></tr>`).join(""):""}${row("sold","販売",it.stock?"sep":"")}${it.tkt?row("tkt","引換"):""}</table></div></div></div>`;
 }
 function goodsHTML([id,g]){
  const p=prodOf(g),sizes=p?.sizes||[],sale=!!g.sale,fix=!!p&&!sale;
@@ -638,8 +639,9 @@ function totals(){
   const per=Object.fromEntries(BARS.map(([b])=>[b,{sold:g(b,"sold"),tkt:g(b,"tkt")}]));
   per.d1={sold:g("d","sold1"),tkt:g("d","tkt1")};per.d2={sold:g("d","sold2"),tkt:g("d","tkt2")};   // どぶ漬け 1F・2F
   const sold=[...BARS.map(([b])=>b),"d1","d2"].reduce((a,b)=>a+per[b].sold,0),tkt=[...BARS.map(([b])=>b),"d1","d2"].reduce((a,b)=>a+per[b].tkt,0);
-  const stock=Object.fromEntries(PREP.map(([k])=>[k,BARS.reduce((a,[b])=>a+(k.startsWith("add")?sumExpr(gp(S[b],`items.${it.id}.${k}`)):gs(b,k)),0)]));
-  if(it.stock){const rs=BARS.map(([b])=>remCalc(S[b],it.id));stock["rem.cs"]=rs.reduce((a,r)=>a+r.cs,0);stock["rem.pcs"]=rs.reduce((a,r)=>a+r.pcs,0)}
+  const SB=dobuOn()&&dobuOK(it)?BARSD:BARS;   // 在庫の計：どぶ漬けを出した公演は どぶ漬け の仕込・補充・残も足す
+  const stock=Object.fromEntries(PREP.map(([k])=>[k,SB.reduce((a,[b])=>a+(k.startsWith("add")?sumExpr(gp(S[b],`items.${it.id}.${k}`)):gs(b,k)),0)]));
+  if(it.stock){const rs=SB.map(([b])=>remCalc(S[b],it.id));stock["rem.cs"]=rs.reduce((a,r)=>a+r.cs,0);stock["rem.pcs"]=rs.reduce((a,r)=>a+r.pcs,0)}
   {const n=caseN(it.id);if(it.stock&&n>0)for(const k of ["prep","add","rem"]){const t=stock[k+".cs"]*n+stock[k+".pcs"],cs=t<0?0:Math.floor(t/n);stock[k+".cs"]=cs;stock[k+".pcs"]=t<0?t:t-cs*n}}   // 計の列も入数でC/Sに繰り上げる（缶ビール24・水コストコ35・水エノモト24）
   if(it.free&&!it.name&&!sold&&!tkt)continue;
   const a1=(per.o.sold+per.i.sold+per.d1.sold)*it.price,a2=(per.f.sold+per.d2.sold)*it.price;
@@ -654,9 +656,9 @@ function calc(){
   $("#staffCount").textContent=seen.size?`合計 ${seen.size}名（同じ名前は1名）`:""}
  goodsRows().forEach(([id,g])=>{const e=document.querySelector(`[data-g="${id}"]`);if(e)e.textContent=yen(num(g.price)*sumExpr(g.qty))});
  const vb=BARSD.find(([b])=>b===view);
- for(const it of allItems())if(it.stock){const n=caseN(it.id);let t=0;for(const[b]of BARS){const st=startCalc(S[b],it.id);t+=n>0?st.cs*n+st.pcs:st.pcs;for(const k of ["cs","pcs"]){const el=document.querySelector(`[data-st="${it.id}.${b}.${k}"]`);if(el){el.textContent=st[k];el.classList.toggle("neg",st[k]<0)}}}
+ for(const it of allItems())if(it.stock){const n=caseN(it.id);let t=0;for(const[b]of (dobuOn()&&dobuOK(it)?BARSD:BARS)){const st=startCalc(S[b],it.id);t+=n>0?st.cs*n+st.pcs:st.pcs;for(const k of ["cs","pcs"]){const el=document.querySelector(`[data-st="${it.id}.${b}.${k}"]`);if(el){el.textContent=st[k];el.classList.toggle("neg",st[k]<0)}}}
   const tc=n>0&&t>=0?Math.floor(t/n):0,tp=n>0&&t>=0?t-tc*n:t;for(const[k,v]of [["cs",tc],["pcs",tp]]){const el=document.querySelector(`[data-stt="${it.id}.${k}"]`);if(el)el.innerHTML=`${v}<small class="u">${k==="pcs"?"PCS":"C/S"}</small>`}}
- for(const it of allItems())if(it.stock)for(const[b]of BARS){const r=remCalc(S[b],it.id);
+ for(const it of allItems())if(it.stock)for(const[b]of (dobuOn()&&dobuOK(it)?BARSD:BARS)){const r=remCalc(S[b],it.id);
   for(const k of ["cs","pcs"]){const el=document.querySelector(`[data-r="${it.id}.${b}.${k}"]`);if(el){el.textContent=r[k];el.classList.toggle("neg",r[k]<0)}}
   const cv=document.querySelector(`[data-cv="${it.id}.${b}"]`);if(cv){const c=gp(S[b],`items.${it.id}.carried`);cv.textContent=c?`仕込は前回（${String(c).slice(4,6)}/${String(c).slice(6,8)}${c.length>8?" "+({p1:"1部",p2:"2部",day:"昼公演",night:"夜公演",late:"深夜"}[c.split("_")[1]]||""):""}）の残から`:""}}
  document.querySelectorAll("[data-closeadd][data-bar1]").forEach(x=>{if(!x.dataset.sure)x.textContent=hasAdd(x.dataset.closeadd,[x.dataset.bar1])?"取消して閉じる":"閉じる"});
@@ -715,15 +717,15 @@ async function loadPrev(k){   // 前の公演（最大90日前まで）を読み
   const d8=k.slice(0,8),rk=RANK(k);
   const c=qs.docs.filter(x=>x.id!==k&&(x.id.slice(0,8)<d8||(x.id.slice(0,8)===d8&&RANK(x.id)<rk))).sort((a,b)=>a.id.slice(0,8)===b.id.slice(0,8)?RANK(a.id)-RANK(b.id):(a.id<b.id?-1:1));   // 古い順
   if(!c.length||k!==key)return;
-  const paths=c.flatMap(x=>BARS.map(([b])=>`${RP}/${x.id}/bars/${b}`));
+  const paths=c.flatMap(x=>BARSD.map(([b])=>`${RP}/${x.id}/bars/${b}`));
   const r=await call("poll",{paths});if(k!==key)return;
-  prev={key:c.at(-1).id,list:c.map(x=>({key:x.id,m:x.data()||{},bars:Object.fromEntries(BARS.map(([b])=>{const d=r.docs[`${RP}/${x.id}/bars/${b}`];return[b,d&&d.exists?d.data:{}]}))}))};carry();
+  prev={key:c.at(-1).id,list:c.map(x=>({key:x.id,m:x.data()||{},bars:Object.fromEntries(BARSD.map(([b])=>{const d=r.docs[`${RP}/${x.id}/bars/${b}`];return[b,d&&d.exists?d.data:{}]}))}))};carry();
  }catch(x){}
 }
 const pStr=it=>`${it?.prep?.cs??""}/${it?.prep?.pcs??""}`;
 const prepEmpty=it=>![it?.prep?.cs,it?.prep?.pcs].some(isSet);
 const isAuto=it=>!!it&&((it.carried&&it.carriedVal!==undefined&&pStr(it)===it.carriedVal)||(!it.carried&&prepEmpty(it)));   // 自動で入れた仕込（手で直していない）か、まだ空
-const hasStock=it=>!!it&&[it.prep?.cs,it.prep?.pcs,it.add?.cs,it.add?.pcs,it.sold,it.tkt].some(isSet);
+const hasStock=it=>!!it&&[it.prep?.cs,it.prep?.pcs,it.add?.cs,it.add?.pcs,it.sold,it.tkt,it.sold1,it.sold2,it.tkt1,it.tkt2].some(isSet);
 function carrySrc(b,it){   // 前の公演を古い順にたどって、直前の残を出す（自動の仕込は前の残で計算し直す＝前日を直すと当日にも反映）
  let eff=null,from=null;
  for(const s of prev.list){
@@ -736,9 +738,9 @@ function carrySrc(b,it){   // 前の公演を古い順にたどって、直前�
 }
 function carry(){
  if(!prev||!gotMain||S.m?.locked)return;let did=false;
- for(const[b]of BARS){
+ for(const[b]of barsD()){
   if(!gotBar[b]||!(view===b||view==="all"))continue;
-  for(const it of allItems()){if(!it.stock)continue;
+  for(const it of allItems()){if(!it.stock||(b==="d"&&!dobuOK(it)))continue;
    const cur=gp(S[b],`items.${it.id}`)||{};
    if(!isAuto(cur))continue;   // 手で直した仕込はそのまま
    const r=carrySrc(b,it);if(!r)continue;
@@ -784,11 +786,11 @@ document.addEventListener("input",e=>{
  calc();
 });
 document.addEventListener("change",e=>{   // 仕込・補充のPCSに1C/S以上の数が入ったら、C/Sに繰り上げて知らせる
- const k=e.target.dataset?.k,m=k&&k.match(/^([oif]):items\.(\w+)\.(prep|add)\.pcs$/);if(!m)return;
+ const k=e.target.dataset?.k,m=k&&k.match(/^([oifd]):items\.(\w+)\.(prep|add)\.pcs$/);if(!m)return;
  const[,b,id,kind]=m,n=caseN(id);if(!n)return;const add=kind==="add",pcs=add?sumExpr(getV(k)):num(getV(k));if(pcs<n)return;
  const ck=`${b}:items.${id}.${kind}.cs`,cs0=add?sumExpr(getV(ck)):num(getV(ck)),up=Math.floor(pcs/n),cs1=cs0+up,p1=pcs-up*n;
  write(ck,String(cs1));write(k,String(p1));document.querySelectorAll(`[data-k="${ck}"]`).forEach(x=>x.value=String(cs1));document.querySelectorAll(`[data-k="${k}"]`).forEach(x=>x.value=String(p1));calc();
- const it=allItems().find(x=>x.id===id),lb=add?"補充":"仕込",bn=(BARS.find(x=>x[0]===b)||[])[1]||"";
+ const it=allItems().find(x=>x.id===id),lb=add?"補充":"仕込",bn=(BARSD.find(x=>x[0]===b)||[])[1]||"";
  alert(`${it?.name||""}（${bn}）の${lb} PCS に ${pcs}本 と入っています。\n1C/S＝${n}本なので、C/Sに繰り上げました。\n\n${lb} C/S：${cs0} → ${cs1}（${up}C/S増）\n${lb} PCS：${pcs} → ${p1}`)});
 document.addEventListener("change",e=>{if(e.target.tagName==="SELECT"&&e.target.dataset.k){ensureSign(e.target.dataset.k);write(e.target.dataset.k,e.target.value);calc();if(goodsChecked)markGoods()}});
 document.querySelector("nav").addEventListener("click",e=>{const a=e.target.closest("a[href^='#']");if(!a)return;e.preventDefault();document.querySelector(a.getAttribute("href"))?.scrollIntoView({behavior:"smooth",block:"start"})});
