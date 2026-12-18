@@ -469,14 +469,14 @@ function dobuTable(it){   // 全体の画面：どぶ漬けの1F・2F
 function itemHTML(it){
  if(view!=="all"){
   const b=view;
-  return `<div class="item"><div class="ihead">${itemHead(it)}${it.free?`<button type="button" class="sm" data-rmx="${it.id}">削除</button>`:""}</div><div class="body"><div class="qty"><div><label>販売</label><input inputmode="tel" class="num" data-k="${b}:items.${it.id}.sold"></div>${it.tkt?`<div><label>引換（チケット）</label><input inputmode="tel" class="num" data-k="${b}:items.${it.id}.tkt"></div>`:""}${it.stock?`<div><label>残数（本数）</label><input inputmode="tel" class="num" data-k="${b}:items.${it.id}.rem"></div>`:""}</div></div></div>`;   // 残数は各BARで本数だけ打つ（2026/12/18）
+  return `<div class="item"><div class="ihead">${itemHead(it)}${it.free?`<button type="button" class="sm" data-rmx="${it.id}">削除</button>`:""}</div><div class="body"><div class="qty"><div><label>販売</label><input inputmode="tel" class="num" data-k="${b}:items.${it.id}.sold"></div>${it.tkt?`<div><label>引換（チケット）</label><input inputmode="tel" class="num" data-k="${b}:items.${it.id}.tkt"></div>`:""}${it.stock?`<div><label>残数 C/S</label><input inputmode="tel" class="num" data-k="${b}:items.${it.id}.remcs"></div><div><label>残数 PCS</label><input inputmode="tel" class="num" data-k="${b}:items.${it.id}.rempcs"></div>`:""}</div></div></div>`;   // 残数は各BARでC/SとPCSを打つ（2026/12/18）
  }
  const dc=dobuOK(it)&&dobuOn(),na=dc?`<td class="na">—</td><td class="na">—</td>`:"";   // どぶ漬けは外・中・2FBARの並びに1F・2Fの列で入れる（在庫の段は無し）
  const dI=k=>dc?(k==="sold"||k==="tkt"?[1,2].map(n=>`<td><input inputmode="tel" class="num" data-k="d:items.${it.id}.${k}${n}"></td>`).join(""):na):"";
  const row=(k,lb,cls)=>`<tr class="${cls||""}"><td class="lb">${lb}</td>${BARS.map(([b])=>`<td><input inputmode="tel" class="num" data-k="${b}:items.${it.id}.${k}"></td>`).join("")}${dI(k)}<td class="tot num" data-t="${it.id}.${k}"></td></tr>`;
  const stockT=()=>{const a=showAdd(it.id),r=(k,lb,inp)=>`<tr class="${k==="rem"?"sep":""}"><td class="lb">${lb}</td>${["cs","pcs"].map(u=>inp?`<td><input inputmode="${k==="add"?"tel":"numeric"}" class="num" data-k="m:stock.${it.id}.${k}.${u}"></td>`:`<td class="ro2 num" data-sc="${it.id}.${k}.${u}"></td>`).join("")}<td class="tot num" data-sc="${it.id}.${k}.t"></td></tr>`;   // 全体の在庫：仕込・補充は1つの欄だけ、残は自動計算
   return `<table class="t stk2"><tr><th>全体</th><th>C/S</th><th>PCS</th><th>合計</th></tr>${r("prep","仕込",1)}${a?r("add","補充",1)+r("st","開始時"):""}${r("rem","残")}</table><p class="hint cvh" data-cv="${it.id}"></p>`};
- return `<div class="item"><div class="ihead">${itemHead(it)}${it.stock&&!showAdd(it.id)?`<button type="button" class="sm" data-openadd="${it.id}">＋補充</button>`:it.stock&&!hasAdd(it.id)?`<button type="button" class="sm" data-closeadd="${it.id}">補充を閉じる</button>`:""}${it.stock&&isOwner?`<label class="csz">入数<input class="num" inputmode="numeric" data-k="s:caseSize.${it.id}" placeholder="${CASE0[it.id]||(it.free?24:"—")}"></label>`:""}<span class="sum" data-s="${it.id}"></span>${it.free?`<button type="button" class="sm" data-rmx="${it.id}">削除</button>`:""}</div><div class="body">${it.stock?stockT():""}<div class="tw"><table class="t${dc?"":" nd"}"><tr><th></th>${BARS.map(([,l])=>`<th>${l}</th>`).join("")}${dc?`<th class="dh">どぶ漬け<br>1F</th><th class="dh">どぶ漬け<br>2F</th>`:""}<th>計</th></tr>${row("sold","販売")}${it.tkt?row("tkt","引換"):""}${it.stock?row("rem","実残数","sep"):""}</table></div></div></div>`;   // 実残数＝各BARが打った残（本数）
+ return `<div class="item"><div class="ihead">${itemHead(it)}${it.stock&&!showAdd(it.id)?`<button type="button" class="sm" data-openadd="${it.id}">＋補充</button>`:it.stock&&!hasAdd(it.id)?`<button type="button" class="sm" data-closeadd="${it.id}">補充を閉じる</button>`:""}${it.stock&&isOwner?`<label class="csz">入数<input class="num" inputmode="numeric" data-k="s:caseSize.${it.id}" placeholder="${CASE0[it.id]||(it.free?24:"—")}"></label>`:""}<span class="sum" data-s="${it.id}"></span>${it.free?`<button type="button" class="sm" data-rmx="${it.id}">削除</button>`:""}</div><div class="body">${it.stock?stockT():""}<div class="tw"><table class="t${dc?"":" nd"}"><tr><th></th>${BARS.map(([,l])=>`<th>${l}</th>`).join("")}${dc?`<th class="dh">どぶ漬け<br>1F</th><th class="dh">どぶ漬け<br>2F</th>`:""}<th>計</th></tr>${row("sold","販売")}${it.tkt?row("tkt","引換"):""}${it.stock?row("remcs","残 C/S","sep")+row("rempcs","残 PCS")+`<tr><td class="lb">実残数</td>${BARS.map(([b])=>`<td class="ro2 num" data-rr="${it.id}.${b}"></td>`).join("")}${dc?`<td class="na">—</td><td class="na">—</td>`:""}<td class="tot num" data-t="${it.id}.rem"></td></tr>`:""}</table></div></div></div>`;   // 残数はBARごとにC/S・PCSで入力、実残数＝本数（PCS）に直した数
 }
 function goodsHTML([id,g]){
  const p=prodOf(g),sizes=p?.sizes||[],sale=!!g.sale,fix=!!p&&!sale;
@@ -650,14 +650,15 @@ function totals(){
   const g=(b,k)=>sumExpr(gp(S[b],`items.${it.id}.${k}`)),gs=(b,k)=>num(gp(S[b],`items.${it.id}.${k}`));
   const per=Object.fromEntries(BARS.map(([b])=>[b,{sold:g(b,"sold"),tkt:g(b,"tkt")}]));
   per.d1={sold:g("d","sold1"),tkt:g("d","tkt1")};per.d2={sold:g("d","sold2"),tkt:g("d","tkt2")};   // どぶ漬け 1F・2F
-  const remB=BARS.filter(([b])=>isSet(gp(S[b],`items.${it.id}.rem`))),rem=remB.length?BARS.reduce((a,[b])=>a+g(b,"rem"),0):null;   // 実残数（各BARの残の合計、本数）
+  const rN=caseN(it.id),remPer=Object.fromEntries(BARS.map(([b])=>[b,[gp(S[b],`items.${it.id}.remcs`),gp(S[b],`items.${it.id}.rempcs`)].some(isSet)?g(b,"remcs")*(rN||0)+g(b,"rempcs"):null])),remL=Object.values(remPer).filter(v=>v!==null),rem=remL.length?remL.reduce((a,v)=>a+v,0):null;   // 実残数（各BARの残 C/S・PCS を本数に直した数とその合計）
+  const remCs=BARS.reduce((a,[b])=>a+g(b,"remcs"),0),remPcs=BARS.reduce((a,[b])=>a+g(b,"rempcs"),0);
   const sold=[...BARS.map(([b])=>b),"d1","d2"].reduce((a,b)=>a+per[b].sold,0),tkt=[...BARS.map(([b])=>b),"d1","d2"].reduce((a,b)=>a+per[b].tkt,0);
   const stock=Object.fromEntries(PREP.map(([k])=>[k,0]));
   if(it.stock){const o=totCur(it.id),r=stockOf(o,caseN(it.id));stock["prep.cs"]=num(o.prep?.cs);stock["prep.pcs"]=num(o.prep?.pcs);stock["add.cs"]=sumExpr(o.add?.cs);stock["add.pcs"]=sumExpr(o.add?.pcs);stock["rem.cs"]=r.cs;stock["rem.pcs"]=r.pcs}   // 在庫は全体の欄から
   {const n=caseN(it.id);if(it.stock&&n>0)for(const k of ["prep","add","rem"]){const t=stock[k+".cs"]*n+stock[k+".pcs"],cs=t<0?0:Math.floor(t/n);stock[k+".cs"]=cs;stock[k+".pcs"]=t<0?t:t-cs*n}}   // 計の列も入数でC/Sに繰り上げる（缶ビール24・水コストコ35・水エノモト24）
   if(it.free&&!it.name&&!sold&&!tkt)continue;
   const a1=(per.o.sold+per.i.sold+per.d1.sold)*it.price,a2=(per.f.sold+per.d2.sold)*it.price;
-  sales+=sold*it.price;f1+=a1;f2+=a2;fo+=per.o.sold*it.price;fi+=per.i.sold*it.price;fd+=(per.d1.sold+per.d2.sold)*it.price;rows.push({it,per,sold,tkt,rem,stock,amount:sold*it.price,a1,a2});
+  sales+=sold*it.price;f1+=a1;f2+=a2;fo+=per.o.sold*it.price;fi+=per.i.sold*it.price;fd+=(per.d1.sold+per.d2.sold)*it.price;rows.push({it,per,sold,tkt,rem,remPer,remCs,remPcs,rN,stock,amount:sold*it.price,a1,a2});
  }
  const goods=goodsOK().reduce((a,[,g])=>a+num(g.price)*sumExpr(g.qty),0);
  return{rows,sales,f1,f2,fo,fi,fd,goods,cloak:(sumExpr(S.m.cloak?.cash)+sumExpr(S.m.cloak?.epay))*700};
@@ -685,7 +686,10 @@ function calc(){
  const T=totals();
  for(const r of T.rows){   // 全体の表の「計」は誰の画面にも出す
   for(const k of ["sold","tkt",...PREP.map(x=>x[0])]){const el=document.querySelector(`[data-t="${r.it.id}.${k}"]`);if(el){if(k==="sold"||k==="tkt")el.textContent=k==="sold"?r.sold:r.tkt;else el.innerHTML=`${r.stock[k]}<small class="u">${k.endsWith(".pcs")?"PCS":"C/S"}</small>`}}
-  {const el=document.querySelector(`[data-t="${r.it.id}.rem"]`);if(el){el.innerHTML=r.rem===null?"":`${r.rem}<small class="u">PCS</small>`;el.classList.toggle("neg",r.rem!==null&&r.rem<0)}}
+  {const el=document.querySelector(`[data-t="${r.it.id}.rem"]`);if(el){el.innerHTML=r.rem===null?"":`${r.rem}<small class="u">PCS</small>`;el.classList.toggle("neg",r.rem!==null&&r.rem<0)}
+   for(const b in r.remPer){const c=document.querySelector(`[data-rr="${r.it.id}.${b}"]`);if(c){const v=r.remPer[b];c.textContent=v===null?"":v;c.classList.toggle("neg",v!==null&&v<0)}}
+   let cs=r.remCs,pc=r.remPcs;if(r.rN>0&&r.rem!==null&&r.rem>=0){cs=Math.floor(r.rem/r.rN);pc=r.rem-cs*r.rN}   // 計の列は入数でC/Sに繰り上げる
+   for(const[k,v,u]of[["remcs",cs,"C/S"],["rempcs",pc,"PCS"]]){const e2=document.querySelector(`[data-t="${r.it.id}.${k}"]`);if(e2)e2.innerHTML=r.rem===null?"":`${v}<small class="u">${u}</small>`}}
   const e=document.querySelector(`[data-s="${r.it.id}"]`);if(e)e.innerHTML=`販売 <b>${r.sold}</b> ／ <b>${yen(r.amount)}</b>`;
  }
  if(!isOwner)return;
