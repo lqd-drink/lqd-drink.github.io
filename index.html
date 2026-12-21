@@ -516,8 +516,22 @@ const doneOf=v=>{const d=v&&gp(S.m,"done."+v);return d&&d.at?d:null};
 const hm2=t=>new Date(t).toLocaleTimeString("ja-JP",{hour:"2-digit",minute:"2-digit"});
 function stateOf(v){const d=doneOf(v);if(d)return{st:"ok",tx:`完了（${d.by||"—"} ${hm2(d.at)}）`};const n=String(getV(signKey(v))||"").trim();return n?{st:"wip",tx:`入力中（${n}）`}:{st:"no",tx:"未入力"}}
 function renderDone(){const b=$("#saveNow");if(!b)return;const d=doneOf(view);b.textContent=d?"入力完了済み":"入力完了";b.classList.toggle("done",!!d);if(d)b.disabled=true}
+function checkAllReq(){   // 全体の入力完了：空の欄があれば知らせて止める（2026/12/21）
+ const L=[],staffOK=Object.values(S.m?.staff||{}).some(r=>Object.values(r||{}).some(v=>String(v??"").trim()));
+ if(!staffOK)L.push(["s-staff","スタッフ配置"]);
+ if(!isSet(S.m?.epay?.total))L.push(["epTotalBox","電子決済 TOTAL"]);
+ if(!isSet(S.m?.cloak?.cash)&&!isSet(S.m?.cloak?.epay))L.push(["s-cloak","クローク（無いときは 0 を入れてください）"]);
+ if(!L.length)return true;
+ alert("まだ入力されていない欄があるので入力完了にできません。\n\n"+L.map(x=>"・"+x[1]).join("\n"));
+ document.getElementById(L[0][0])?.scrollIntoView({behavior:"smooth",block:"start"});return false}
+function checkRemDiff(){   // 全体の入力完了：仕込と残数のある品目で、上の「残」（計算）と下の「実残数」が違えば確認（2026/12/21）
+ const L=totals().rows.filter(r=>r.it.stock&&r.rem!==null).map(r=>{const n=r.rN||0,c=r.stock["rem.cs"]*n+r.stock["rem.pcs"];return{r,c}}).filter(x=>x.c!==x.r.rem);
+ if(!L.length)return true;
+ return confirm("「残」と「実残数」の合計が違っています。\n\n"+L.map(({r,c})=>"・"+(r.it.name||"追加品目")+"：残 "+c+"本／実残数 "+r.rem+"本（差 "+(r.rem-c>0?"+":"")+(r.rem-c)+"）").join("\n")+"\n\nこのまま入力完了しますか？")}
 async function finish(){   // 入力完了：足りない欄を確認してから、記入者と時刻を記録
  if(!view||doneOf(view))return;if(!checkGoods())return;document.activeElement?.blur?.();
+ if(view==="all"&&!checkAllReq())return;   // 全体：スタッフ配置・電子決済TOTAL・クロークが空なら止める（2026/12/21）
+ if(view==="all"&&!checkRemDiff())return;   // 全体：計算の残と実残数が違えば確認（2026/12/21）
  if(view==="f"||view==="all"){const U=unknownGoods();
   if(U.length&&!confirm("ショップに無い商品があります。\n\n"+U.map(([,g])=>"・"+[g.no,g.name].filter(Boolean).join(" ")).join("\n")+"\n\n品番や商品名に間違いがなければ、このまま入力完了しますか？"))return;
   const ids=new Set(U.map(([id])=>id));goodsRows().forEach(([id,g])=>{const x=ids.has(id);if(!!g.ext!==x)write(`m:goods.${id}.ext`,x?true:null)})}
