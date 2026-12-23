@@ -693,7 +693,8 @@ function calc(){
   st("pcGen",gc+ge);st("pcWhite",gw);st("pcTotal",gc+ge+gw+gb);
   {const E=epDrink(),el=$("#epDrink");if(el){el.textContent=E.has?yen(E.dr):"—";el.classList.toggle("neg",E.has&&E.dr<0)}
    st("epDrinkNote",E.has?`TOTAL ${yen(E.et)} − 入場 ${yen(E.ch)} − グッズ ${yen(E.gd)} − クローク ${yen(E.ck)}`+(E.dr<0?"　マイナスです。入力を確認してください":""):"電子決済 TOTAL を入れると計算します")}
-  {const cb=S.m.cashBy||{};for(const[k,id]of[["start","cashF1S"],["end","cashF1E"]]){const e=document.getElementById(id);if(!e)continue;const has=isSet(cb.f?.[k]),v=num(cb.f?.[k])-["o","i","c","d"].reduce((a,d)=>a+num(cb[d]?.[k]),0);e.textContent=has?yen(v):"";e.classList.toggle("neg",has&&v<0)}}   // 2FBAR（単体）＝合計−外BAR−中BAR−チャージ−どぶ漬け
+  {const cb=S.m.cashBy||{};for(const[k,id]of[["start","cashF1S"],["end","cashF1E"]]){const e=document.getElementById(id);if(!e)continue;const has=isSet(cb.f?.[k]),v=num(cb.f?.[k])-["o","i","c","d"].reduce((a,d)=>a+num(cb[d]?.[k]),0);e.textContent=has?yen(v):"";e.classList.toggle("neg",has&&v<0);
+   const fe=document.querySelector(`#cashBox tr.sep [data-k="m:cashBy.f.${k}"]`),L=["o","i","d"].map(d=>cb[d]?.[k]).filter(isSet);if(fe)fe.placeholder=!has&&L.length?cashFmt(L.reduce((a,x)=>a+num(x),0)):""}}   // 2FBAR（単体）＝合計−外BAR−中BAR−チャージ−どぶ漬け。2FBARが未入力の間は、合計欄に外BAR・中BAR・どぶ漬けの入っている分の合計（チャージは除く）を薄い文字で出す。保存はしない 2026/12/23
   document.querySelectorAll("[data-cka]").forEach(e=>{const n=sumExpr(S.m.cloak?.[e.dataset.cka]);e.textContent=n?yen(n*700):""});   // クローク：個数の下に金額
   document.querySelectorAll("[data-ca]").forEach(e=>{const n=sumExpr(G[e.dataset.ca]);e.textContent=n?yen(n*cp):""});
   st("chargeHead",`チャージ（${yen(cp)}/人）`);
