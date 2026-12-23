@@ -193,7 +193,7 @@ header input,header select,#dow{height:44px!important;min-height:44px!important;
 #s-drink .t td.tot,#s-extra .t td.tot{background:#ededed}.t td.tot small.u{font-size:10px;font-weight:400;color:#555;margin-left:3px}   /* 全体の表の「計」はグレー */
 #s-drink,#s-extra{background:#fff3e6}#s-drink>h2,#s-extra>h2{background:#fde2c2}#s-drink input,#s-extra input{background:#fff}   /* ドリンク＝薄オレンジ */
 #cashBox input.cEnd{background:#f1f1f1!important;color:#333;border-style:dashed;pointer-events:none}
-#cashBox .t td.lb{width:9.5em;padding:0 6px}#cashBox .t th:not(:first-child){width:auto}#cashBox .ro2{font-weight:400;font-size:16px}   /* 全体の精算：部門名の欄を広く、2FBAR（単体）は他と同じ太さ */
+#cashBox .t td.lb{width:9.5em;padding:0 6px}#cashBox .t th:not(:first-child){width:auto}#cashBox .ro2{font-weight:400;font-size:16px}   /* 全体の精算：部門名の欄を広く、合計は他と同じ太さ */
 #s-cloak .amt{font-size:13px;color:#555;text-align:right;min-height:1.3em;margin-top:2px}   /* クロークの金額 */
 #epTotalBox input{text-align:right;font:700 16px "Zen Kaku Gothic New",sans-serif}   /* 電子決済TOTALは電子決済ドリンクと同じく右揃え・太字 */
 /* 全体のドリンク表：横にスクロール。項目名（左）と計（右）は固定し、BAR・どぶ漬けの列だけ動く */
@@ -529,12 +529,15 @@ function checkRemDiff(){   // 全体の入力完了：仕込と残数のある�
  if(!L.length)return true;
  return confirm("「残」と「実残数」の合計が違っています。\n\n"+L.map(({r,c})=>"・"+(r.it.name||"追加品目")+"：残 "+c+"本／実残数 "+r.rem+"本（差 "+(r.rem-c>0?"+":"")+(r.rem-c)+"）").join("\n")+"\n\nこのまま入力完了しますか？")}
 const START_MAX=280000;   // 精算：開始金額の合計がこの額を超えたら知らせる（2026/12/23）
-function startTotal(){const cb=S.m.cashBy||{};return isSet(cb.f?.start)?num(cb.f.start):["o","i","d"].reduce((a,d)=>a+num(cb[d]?.start),0)}   // 全体の合計欄と同じ：2FBARが入れた額。未入力の間は外BAR・中BAR・どぶ漬けの合計（チャージは除く）
+const START_FULL=280000,cashD=["f","o","i","d","c"];   // 開始金額がこの額の担当があれば、その担当の開始・終了がそのまま合計になる（2か所以上なら 2FBAR→外BAR→中BAR→どぶ漬け→チャージ の順で先のもの）
+function cashTotal(k){const cb=S.m.cashBy||{},b=cashD.find(d=>isSet(cb[d]?.start)&&num(cb[d].start)===START_FULL);   // 精算の合計：28万円の担当がなければ、チャージも含めて入っている分を全部足す。何もなければ null（2026/12/23）
+ if(b)return isSet(cb[b][k])?num(cb[b][k]):null;const L=cashD.map(d=>cb[d]?.[k]).filter(isSet);return L.length?L.reduce((a,x)=>a+num(x),0):null}
+const startTotal=()=>cashTotal("start")||0;
 const startMsg=()=>`開始金額の合計が ${yen(START_MAX)} を超えています。\n\n合計：${yen(startTotal())}（${yen(startTotal()-START_MAX)} 超過）\n\n`;
 let start0=null;
-document.addEventListener("focusin",e=>{const k=e.target.dataset?.k;if(/^m:cashBy\.[oidf]\.start$/.test(k||""))start0=[k,cashRaw(getV(k))]});
+document.addEventListener("focusin",e=>{const k=e.target.dataset?.k;if(/^m:cashBy\.[oidfc]\.start$/.test(k||""))start0=[k,cashRaw(getV(k))]});
 document.addEventListener("focusout",e=>{const k=e.target.dataset?.k,p=start0;if(!p||p[0]!==k)return;start0=null;   // 打ち終わったとき、金額が変わっていて合計が超えていれば知らせる
- if(cashRaw(getV(k))===p[1]||(k!=="m:cashBy.f.start"&&isSet(S.m.cashBy?.f?.start)))return;if(startTotal()>START_MAX)alert(startMsg()+"金額を確認してください。")});
+ if(cashRaw(getV(k))===p[1])return;if(startTotal()>START_MAX)alert(startMsg()+"金額を確認してください。")});
 async function finish(){   // 入力完了：足りない欄を確認してから、記入者と時刻を記録
  if(!view||doneOf(view))return;if(!checkGoods())return;document.activeElement?.blur?.();
  if(view==="all"&&!checkAllReq())return;   // 全体：スタッフ配置・電子決済TOTAL・クロークが空なら止める（2026/12/21）
@@ -616,8 +619,8 @@ function build(){
  $("#s-price").hidden=view!=="all";
  $("#s-price").innerHTML=view!=="all"?"":!priceOpen?`<div class="pad"><button type="button" class="sm" data-price="open" style="width:100%">基本料金変更${priceChanged()?"（変更あり）":""}</button></div>`:`<h2>この公演の料金</h2><div class="pad"><div class="g4"><div><label>チャージ</label><input class="yen" inputmode="numeric" data-k="m:price.charge" placeholder="600"></div>${ITEMS.map(it=>`<div><label>${esc(it.name)}</label><input class="yen" inputmode="numeric" data-k="m:price.items.${it.id}" placeholder="${it.price}"></div>`).join("")}</div><p class="hint">空欄はいつもの料金です（薄い数字）。0円の日は「0」と入れてください。</p><button type="button" class="sm mt" data-price="close" style="width:100%">閉じる</button></div>`;
  $("#epTotalBox").hidden=$("#epDrinkBox").hidden=view!=="all";
- {const inp=(d,k)=>`<input class="yen" inputmode="numeric" data-k="m:cashBy.${d}.${k}">`,tr=(d,l)=>`<tr><td class="lb">${l}</td><td>${inp(d,"start")}</td><td>${inp(d,"end")}</td></tr>`;   // 全体：チャージ・外BAR・中BAR・2FBAR（単体）＝合計−ほか、合計は2FBARが打った数
-  $("#cashBox").innerHTML=!view?"":view==="all"?`<table class="t"><tr><th></th><th>開始金額 ¥</th><th>現金終了金額 ¥</th></tr>${tr("c","チャージ")}${tr("o","外BAR")}${tr("i","中BAR")}<tr><td class="lb">2FBAR（単体）</td><td class="ro2 yen" id="cashF1S"></td><td class="ro2 yen" id="cashF1E"></td></tr>${dobuOn()?tr("d","どぶ漬け"):""}<tr class="sep"><td class="lb">合計</td><td>${inp("f","start")}</td><td>${inp("f","end")}</td></tr></table>`:view==="c"?`<div class="g2"><div><label>開始金額 ¥</label>${inp("c","start")}</div><div><label>現金終了金額 ¥</label><input class="yen cEnd" inputmode="numeric" data-k="m:cashBy.c.end" readonly tabindex="-1" aria-readonly="true"></div></div><p class="hint">現金終了金額は開始金額と同じ額が入ります。変更は全体の精算欄で行います。</p>`:`<div class="g2"><div><label>開始金額 ¥</label>${inp(view,"start")}</div><div><label>現金終了金額 ¥</label>${inp(view,"end")}</div></div>`}   // チャージ：終了金額は表示だけ（全体で変更可）
+ {const inp=(d,k)=>`<input class="yen" inputmode="numeric" data-k="m:cashBy.${d}.${k}">`,tr=(d,l)=>`<tr><td class="lb">${l}</td><td>${inp(d,"start")}</td><td>${inp(d,"end")}</td></tr>`;   // 全体：各担当が打った額をそのまま出す。合計は自動計算（cashTotal、2026/12/23）
+  $("#cashBox").innerHTML=!view?"":view==="all"?`<table class="t"><tr><th></th><th>開始金額 ¥</th><th>現金終了金額 ¥</th></tr>${tr("c","チャージ")}${tr("o","外BAR")}${tr("i","中BAR")}${tr("f","2FBAR")}${dobuOn()?tr("d","どぶ漬け"):""}<tr class="sep"><td class="lb">合計</td><td class="ro2 yen" id="cashTS"></td><td class="ro2 yen" id="cashTE"></td></tr></table>`:view==="c"?`<div class="g2"><div><label>開始金額 ¥</label>${inp("c","start")}</div><div><label>現金終了金額 ¥</label><input class="yen cEnd" inputmode="numeric" data-k="m:cashBy.c.end" readonly tabindex="-1" aria-readonly="true"></div></div><p class="hint">現金終了金額は開始金額と同じ額が入ります。変更は全体の精算欄で行います。</p>`:`<div class="g2"><div><label>開始金額 ¥</label>${inp(view,"start")}</div><div><label>現金終了金額 ¥</label>${inp(view,"end")}</div></div>`}   // チャージ：終了金額は表示だけ（全体で変更可）
  $("#s-drink").hidden=$("#s-extra").hidden=view==="c";
  $("#s-door").hidden=false;{const na=document.querySelector('nav a[href="#s-door"]');if(na)na.hidden=false}   // チャージにも精算欄（開始金額のみ入力）
  $("#notesBox").innerHTML=!view?`<p class="hint" style="margin:0">担当を選ぶと入力できます。</p>`:(view==="all"?[["a","全体"],["c","チャージ"],...barsD()]:[[view]]).map(([b,l])=>`${l?`<label class="mt">${l}</label>`:""}<textarea data-k="m:notes.${b}" aria-label="その他連絡${l?"（"+l+"）":""}"></textarea>`).join("");
@@ -701,8 +704,7 @@ function calc(){
   st("pcGen",gc+ge);st("pcWhite",gw);st("pcTotal",gc+ge+gw+gb);
   {const E=epDrink(),el=$("#epDrink");if(el){el.textContent=E.has?yen(E.dr):"—";el.classList.toggle("neg",E.has&&E.dr<0)}
    st("epDrinkNote",E.has?`TOTAL ${yen(E.et)} − 入場 ${yen(E.ch)} − グッズ ${yen(E.gd)} − クローク ${yen(E.ck)}`+(E.dr<0?"　マイナスです。入力を確認してください":""):"電子決済 TOTAL を入れると計算します")}
-  {const cb=S.m.cashBy||{};for(const[k,id]of[["start","cashF1S"],["end","cashF1E"]]){const e=document.getElementById(id);if(!e)continue;const has=isSet(cb.f?.[k]),v=num(cb.f?.[k])-["o","i","c","d"].reduce((a,d)=>a+num(cb[d]?.[k]),0);e.textContent=has?yen(v):"";e.classList.toggle("neg",has&&v<0);
-   const fe=document.querySelector(`#cashBox tr.sep [data-k="m:cashBy.f.${k}"]`),L=["o","i","d"].map(d=>cb[d]?.[k]).filter(isSet);if(fe)fe.placeholder=!has&&L.length?cashFmt(L.reduce((a,x)=>a+num(x),0)):""}}   // 2FBAR（単体）＝合計−外BAR−中BAR−チャージ−どぶ漬け。2FBARが未入力の間は、合計欄に外BAR・中BAR・どぶ漬けの入っている分の合計（チャージは除く）を薄い文字で出す。保存はしない 2026/12/23
+  for(const[k,id]of[["start","cashTS"],["end","cashTE"]]){const e=document.getElementById(id);if(!e)continue;const v=cashTotal(k);e.textContent=v===null?"":yen(v);e.classList.toggle("neg",v!==null&&v<0)}   // 精算の合計（自動計算）
   document.querySelectorAll("[data-cka]").forEach(e=>{const n=sumExpr(S.m.cloak?.[e.dataset.cka]);e.textContent=n?yen(n*700):""});   // クローク：個数の下に金額
   document.querySelectorAll("[data-ca]").forEach(e=>{const n=sumExpr(G[e.dataset.ca]);e.textContent=n?yen(n*cp):""});
   st("chargeHead",`チャージ（${yen(cp)}/人）`);
