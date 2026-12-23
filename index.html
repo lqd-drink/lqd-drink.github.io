@@ -528,10 +528,18 @@ function checkRemDiff(){   // 全体の入力完了：仕込と残数のある�
  const L=totals().rows.filter(r=>r.it.stock&&r.rem!==null).map(r=>{const n=r.rN||0,c=r.stock["rem.cs"]*n+r.stock["rem.pcs"];return{r,c}}).filter(x=>x.c!==x.r.rem);
  if(!L.length)return true;
  return confirm("「残」と「実残数」の合計が違っています。\n\n"+L.map(({r,c})=>"・"+(r.it.name||"追加品目")+"：残 "+c+"本／実残数 "+r.rem+"本（差 "+(r.rem-c>0?"+":"")+(r.rem-c)+"）").join("\n")+"\n\nこのまま入力完了しますか？")}
+const START_MAX=280000;   // 精算：開始金額の合計がこの額を超えたら知らせる（2026/12/23）
+function startTotal(){const cb=S.m.cashBy||{};return isSet(cb.f?.start)?num(cb.f.start):["o","i","d"].reduce((a,d)=>a+num(cb[d]?.start),0)}   // 全体の合計欄と同じ：2FBARが入れた額。未入力の間は外BAR・中BAR・どぶ漬けの合計（チャージは除く）
+const startMsg=()=>`開始金額の合計が ${yen(START_MAX)} を超えています。\n\n合計：${yen(startTotal())}（${yen(startTotal()-START_MAX)} 超過）\n\n`;
+let start0=null;
+document.addEventListener("focusin",e=>{const k=e.target.dataset?.k;if(/^m:cashBy\.[oidf]\.start$/.test(k||""))start0=[k,cashRaw(getV(k))]});
+document.addEventListener("focusout",e=>{const k=e.target.dataset?.k,p=start0;if(!p||p[0]!==k)return;start0=null;   // 打ち終わったとき、金額が変わっていて合計が超えていれば知らせる
+ if(cashRaw(getV(k))===p[1]||(k!=="m:cashBy.f.start"&&isSet(S.m.cashBy?.f?.start)))return;if(startTotal()>START_MAX)alert(startMsg()+"金額を確認してください。")});
 async function finish(){   // 入力完了：足りない欄を確認してから、記入者と時刻を記録
  if(!view||doneOf(view))return;if(!checkGoods())return;document.activeElement?.blur?.();
  if(view==="all"&&!checkAllReq())return;   // 全体：スタッフ配置・電子決済TOTAL・クロークが空なら止める（2026/12/21）
  if(view==="all"&&!checkRemDiff())return;   // 全体：計算の残と実残数が違えば確認（2026/12/21）
+ if(view==="all"&&startTotal()>START_MAX&&!confirm(startMsg()+"このまま入力完了しますか？"))return;   // 全体：開始金額の合計が28万円を超えていれば確認（2026/12/23）
  if(view==="f"||view==="all"){const U=unknownGoods();
   if(U.length&&!confirm("ショップに無い商品があります。\n\n"+U.map(([,g])=>"・"+[g.no,g.name].filter(Boolean).join(" ")).join("\n")+"\n\n品番や商品名に間違いがなければ、このまま入力完了しますか？"))return;
   const ids=new Set(U.map(([id])=>id));goodsRows().forEach(([id,g])=>{const x=ids.has(id);if(!!g.ext!==x)write(`m:goods.${id}.ext`,x?true:null)})}
