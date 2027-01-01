@@ -901,6 +901,14 @@ $("#bulkAdd").onclick=async()=>{
 
 const t=new Date(Date.now()+9*3600e3);$("#date").value=t.toISOString().slice(0,10);
 build();status("この端末にだけ一時保存","err");
+async function lateFirst(){   // 深夜公演の翌日は正午まで、前日の「深夜」を最初に開く（スケジュールにあるか、公演名を入れた深夜の入力があるとき）
+ const n=new Date(Date.now()+9*3600e3);if(n.getUTCHours()>=12)return;
+ const today=n.toISOString().slice(0,10),y=new Date(n-864e5).toISOString().slice(0,10),k=y.replace(/-/g,"")+"_late",ps="schedule/"+k,pr=RP+"/"+k,d0=$("#date").value,p0=$("#part").value;
+ try{const r=await call("poll",{paths:[ps,pr]}),a=r.docs[ps],b=r.docs[pr];
+  if($("#date").value!==d0||$("#part").value!==p0)return;   // 待っている間に自分で選んだときはそのまま
+  if((a&&a.exists)||(b&&b.exists&&String(b.data?.title||"").trim())){$("#date").value=y;$("#part").value="深夜"}else $("#date").value=today;
+ }catch(x){}
+}
 (async()=>{
  await gasLogin();
  mySign=(()=>{try{return localStorage.getItem("drinkform_sign")||""}catch(x){return""}})();
@@ -912,6 +920,7 @@ build();status("この端末にだけ一時保存","err");
   $("#clearTest").onclick=async e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent="本当に全部消す";return}b.textContent="消しています…";try{const r=await call("clearTest",{});b.textContent=r.n+"件消しました"}catch(x){b.textContent="消せませんでした"}delete b.dataset.sure;setTimeout(()=>b.textContent="テストデータを消す",2500);load()}}
  if(db)db.doc("settings/items").onSnapshot(sn=>{exists.s=sn.exists;const inc=sn.exists?structuredClone(sn.data()):{};for(const p of pkeys.s||[])sp(inc,p,gp(S.s,p));S.s=inc;refresh()},()=>{});
  if(db)db.collection("products").onSnapshot(s=>{products=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(a.no).localeCompare(String(b.no),"ja"));refresh()},()=>{});
+ await lateFirst();
  load();
 })();
 }
