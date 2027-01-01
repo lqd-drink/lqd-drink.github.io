@@ -740,6 +740,7 @@ function csv(){
 }
 function show(t,body){$("#dlgT").textContent=t;$("#dlgB").innerHTML="";const p=document.createElement("pre");p.textContent=body;$("#dlgB").append(p);$("#dlgCopy").hidden=false;$("#dlg").showModal()}
 
+const isNYE=d=>/-12-31$/.test(d)&&d>="2027";   // 12/31は毎年深夜公演だけ（2027年から）
 const keyFor=()=>{const d=$("#date").value.replace(/-/g,"");return d?d+($("#part").value?"_"+PART[$("#part").value]:""):""};
 function maybeFill(){
  $("#schedHint").textContent=sched?`スケジュール：${sched.event||sched.title}`:(key?"この日の公演はスケジュールにありません":"");
@@ -747,7 +748,7 @@ function maybeFill(){
 }
 async function loadSched(k){
  sched=null;if(!db||!k)return maybeFill();
- try{let s=await db.doc("schedule/"+k).get();if(!s.exists&&/_(p\d|day|night)$/.test(k))s=await db.doc("schedule/"+k.replace(/_(p\d|day|night)$/,"")).get();
+ try{let s=await db.doc("schedule/"+k).get();if(!s.exists&&/_(p\d|day|night)$|1231_late$/.test(k))s=await db.doc("schedule/"+k.slice(0,8)).get();
   if(k===key)sched=s.exists?s.data():null}catch(x){}
  if(k===key)maybeFill();
 }
@@ -879,7 +880,9 @@ let lastTouch=Date.now();["pointerdown","keydown"].forEach(ev=>document.addEvent
 $("#lockBtn").onclick=async()=>{if(!isOwner||!key)return;write("m:locked",!S.m.locked);gate();clearTimeout(tmr.m);await flush("m")};
 $("#logout").onclick=async e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent="もう一度押すとログアウト";setTimeout(()=>{delete b.dataset.sure;b.textContent="ログアウト"},3000);return}if(!checkGoods("ログアウトできません"))return;b.textContent="ログアウト中…";await flushAll().catch(()=>{});try{["drinkform_tok","drinkform_role","drinkform_bar","drinkform_sign"].forEach(k=>localStorage.removeItem(k))}catch(x){}location.reload()};
 let lastDP=["",""];
-$("#date").onchange=$("#part").onchange=async()=>{if(!checkGoods("日付・公演を切り替えられません")){$("#date").value=lastDP[0];$("#part").value=lastDP[1];return}await flushAll();load()};
+$("#date").onchange=$("#part").onchange=async e=>{const d0=lastDP[0];if(!checkGoods("日付・公演を切り替えられません")){$("#date").value=lastDP[0];$("#part").value=lastDP[1];return}await flushAll();
+ if(e.target.id==="date"){const a=isNYE(d0),b=isNYE($("#date").value),p=$("#part");if(b&&!a&&!p.value)p.value="深夜";else if(a&&!b&&p.value==="深夜")p.value=""}   // 12/31を選んだら深夜、12/31から離れたら通常公演に戻す
+ load()};
 $("#showCsv").onclick=()=>show("売上管理 反映用（CSV）",csv());
 $("#showJson").onclick=()=>show("入力データ（JSON）",JSON.stringify({date:$("#date").value,part:$("#part").value,main:S.m,bars:{外BAR:S.o,中BAR:S.i,"2FBAR":S.f,どぶ漬け:S.d}},null,1));
 $("#dlgClose").onclick=()=>$("#dlg").close();
@@ -901,11 +904,12 @@ $("#bulkAdd").onclick=async()=>{
  $("#bulk").value="";$("#bulkMsg").textContent=`${n}件を登録しました`;
 };
 
-const t=new Date(Date.now()+9*3600e3);$("#date").value=t.toISOString().slice(0,10);
+const t=new Date(Date.now()+9*3600e3);$("#date").value=t.toISOString().slice(0,10);if(isNYE($("#date").value))$("#part").value="深夜";
 build();status("この端末にだけ一時保存","err");
 async function lateFirst(){   // 深夜公演の翌日は正午まで、前日の「深夜」を最初に開く（スケジュールにあるか、公演名を入れた深夜の入力があるとき）
  const n=new Date(Date.now()+9*3600e3);if(n.getUTCHours()>=12)return;
  const today=n.toISOString().slice(0,10),y=new Date(n-864e5).toISOString().slice(0,10),k=y.replace(/-/g,"")+"_late",ps="schedule/"+k,pr=RP+"/"+k,d0=$("#date").value,p0=$("#part").value;
+ if(isNYE(y)){$("#date").value=y;$("#part").value="深夜";return}   // 1/1の午前中
  try{const r=await call("poll",{paths:[ps,pr]}),a=r.docs[ps],b=r.docs[pr];
   if($("#date").value!==d0||$("#part").value!==p0)return;   // 待っている間に自分で選んだときはそのまま
   if((a&&a.exists)||(b&&b.exists&&String(b.data?.title||"").trim())){$("#date").value=y;$("#part").value="深夜"}else $("#date").value=today;
