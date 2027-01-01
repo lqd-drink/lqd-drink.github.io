@@ -215,6 +215,7 @@ header input,header select,#dow{height:44px!important;min-height:44px!important;
 .t tr.remrow td{background:#e5ff05!important}.t tr.remrow td.tot{background:#d5ed05!important}   /* 全体の残と実残数の行は黄色、合計・計はグレーを乗算（#ededed×#e5ff05）2026/12/18 */
 .t.stk2{width:100%;table-layout:fixed;margin-bottom:4px}.t.stk2 th:first-child,.t.stk2 td.lb{width:4.6em}.t.stk2 th:last-child,.t.stk2 td.tot{width:30%}.t.stk2 td input{width:100%;box-sizing:border-box}.t.stk2 th:first-child{color:#555;font-weight:500}   /* 全体の在庫（仕込・補充・残）2026/12/18 */
 .hint.cvh{margin:0 0 8px;font-size:12px}.hint.cvh:empty{display:none}
+#part.on{background-color:#e5ff05!important}#part.on option{background:#fff}
 </style></head><body>
 <div id="pinGate" hidden><div class="pinbox"><h1>ドリンク精算 入力</h1><p>暗証番号を入れてください</p><input id="pinIn" type="password" inputmode="numeric" autocomplete="off"><button type="button" class="pri" id="pinBtn">開く</button><p id="pinMsg"></p></div></div>
 <header>
@@ -790,6 +791,7 @@ function carry(){
 }
 function load(){
  lastDP=[$("#date").value,$("#part").value];goodsChecked=false;
+ $("#part").classList.toggle("on",!!$("#part").value);   // 通常公演以外は黄緑色
  openAdd.clear();
  unsubs.forEach(u=>u());unsubs=[];key=keyFor();S={m:{},o:{},i:{},f:{},d:{},s:S.s||{}};gotMain=false;autoFilled=false;gotBar={};prev=null;loadSched(key);loadPrev(key);
  for(const d of ["m","o","i","f","d"]){exists[d]=false;pend[d]={};pkeys[d]=new Set()}
